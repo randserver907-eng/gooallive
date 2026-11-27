@@ -20,7 +20,6 @@
     #frame.mode-16-9 { width: 100vw; aspect-ratio: 16 / 9; height: auto; max-height: 100vh; }
     @media (min-aspect-ratio: 16/9) { #frame.mode-16-9 { height: 100vh; width: calc(100vh * 16 / 9); } }
 
-    /* الأزرار العلوية */
     .controls-overlay { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 60; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.3s ease; }
     .controls-overlay.show-controls { opacity: 1; visibility: visible; }
     
@@ -32,7 +31,6 @@
     .ctrl-btn { background: transparent; color: #fff; border: none; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
     .ctrl-btn svg { width: 18px; height: 18px; fill: currentColor; }
 
-    /* زر الرجوع */
     .back-btn { 
         background: rgba(15, 23, 42, 0.6); 
         backdrop-filter: blur(5px);
@@ -47,7 +45,6 @@
     }
     .back-btn svg { width: 22px; height: 22px; fill: #fff; }
 
-    /* زر التشغيل/الإيقاف في المنتصف */
     #centerBtnOverlay {
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
       width: 90px; height: 90px; background: rgba(0, 0, 0, 0.5); border: 2px solid rgba(255, 255, 255, 0.4);
@@ -58,7 +55,6 @@
     #centerBtnOverlay.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
     #centerBtnOverlay svg { width: 45px; height: 45px; fill: #fff; opacity: 1; }
 
-    /* الشعار والعلامات المائية */
     .screen-overlay-img { position: absolute; bottom: 15px; left: 15px; width: 35px; height: auto; opacity: 0.3; z-index: 40; pointer-events: none; }
     .brand-bottom { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 11px; font-weight: 800; color: #fff; opacity: 0.4; z-index: 50; pointer-events: none;}
     
@@ -83,7 +79,6 @@
   
   <div class="controls-overlay" id="controlsOverlay">
     <div class="left-controls-group">
-      <!-- زر الرجوع -->
       <button class="back-btn" onclick="goBack()">
         <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
       </button>
@@ -99,16 +94,32 @@
     </div>
   </div>
   
-  <div class="brand-bottom">gooallive.rf.gd</div>
+  <div class="brand-bottom">GOOALLIVE</div>
 
   <script>
+    const ALLOWED_HOSTS = [
+      "randserver907-eng.github.io",
+      "localhost",
+      "127.0.0.1"
+    ];
+
+    function isDomainAllowed() {
+      const host = String(window.location.hostname || "").toLowerCase();
+      if (!host) return true;
+      return ALLOWED_HOSTS.some(allowed => host === allowed || host.endsWith("." + allowed));
+    }
+
+    if (!isDomainAllowed()) {
+      document.body.innerHTML = '<div style="color:#fff;background:#000;height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;text-align:center;padding:20px;">هذا المشغل مخصص لموقع GOOALLIVE فقط.</div>';
+      throw new Error("Unauthorized host");
+    }
+
     const frame = document.getElementById("frame"), video = document.getElementById("video");
     let currentMode = "21:9", hls = null, tsPlayer = null, activeUrl = "", isMuted = false;
     let orientationWatchdog = null;
     let hideTopControlsTimeout = null;
     let hideCenterBtnTimeout = null;
 
-    // الرجوع للقنوات
     function goBack() {
         window.location.href = 'index.html';
     }
@@ -235,16 +246,12 @@
       }
     }
 
-    // تشغيل التطبيق مباشرة عند التحميل
     window.addEventListener("load", () => {
       setDisplayMode("21:9");
-      
-      // تفعيل الأوضاع الإجبارية فوراً
       forceImmersiveMode();
       forceLandscape();
       startOrientationWatchdog();
 
-      // جلب الرابط وتشغيل البث
       const url = getStreamUrl();
       playStream(url);
     });

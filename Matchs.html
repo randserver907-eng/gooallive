@@ -49,7 +49,6 @@
         
         .header-info { display: flex; align-items: center; gap: 12px; flex: 1; }
         
-        /* --- تصميم الدائرة خلف الشعار --- */
         .logo-wrapper {
             width: 40px; 
             height: 40px; 
@@ -146,13 +145,13 @@
             pass: "VB44LMA"
         };
 
-        // البطولات المطلوبة + روابط شعارات الويكيبيديا (مع تعديل الإيطالي وإلغاء الزوم)
+        var MATCH_CACHE_KEY = "gooallive_matches_cache_v1";
+
         var leagues = [
             { keyword: 'UEFA CHAMPIONS LEAGUE', alt: 'UCL', wikiIcon: 'https://upload.wikimedia.org/wikipedia/en/f/f5/UEFA_Champions_League.svg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original' },
             { keyword: 'UEFA EUROPA LEAGUE', alt: 'EUROPA', wikiIcon: 'https://upload.wikimedia.org/wikipedia/commons/1/1b/UEFA_Europa_League_logo_%282024_version%29.svg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original' },
             { keyword: 'PREMIER LEAGUE', alt: 'ENGLISH', wikiIcon: 'https://upload.wikimedia.org/wikipedia/ar/archive/7/72/20240523194429%21Premier_league_logo.svg?utm_source=ar.wikipedia.org&utm_campaign=index&utm_content=original' },
             { keyword: 'LA LIGA', alt: 'LALIGA', wikiIcon: 'https://upload.wikimedia.org/wikipedia/commons/5/54/LaLiga_EA_Sports_2023_Vertical_Logo.svg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original' },
-            // الرابط الجديد للدوري الإيطالي
             { keyword: 'SERIE A', alt: 'ITALIAN', wikiIcon: 'https://www.fifplay.com/img/public/serie-a-logo-transparent.png' },
             { keyword: 'BUNDESLIGA', alt: 'GERMAN', wikiIcon: 'https://upload.wikimedia.org/wikipedia/en/d/df/Bundesliga_logo_%282017%29.svg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original' },
             { keyword: 'LIGUE 1', alt: 'FRENCH', wikiIcon: 'https://upload.wikimedia.org/wikipedia/commons/7/7b/Logo_Ligue_1_McDonald%27s_2024.svg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original' }
@@ -161,41 +160,102 @@
         var vipListContainer = document.getElementById('vipList');
         var btnRefresh = document.getElementById('btnRefresh');
 
-        function getData() {
+        function fetchWithJsonpFallback(action) {
+            return new Promise(function(resolve) {
+                var baseUrl = server.host + "/player_api.php?username=" + encodeURIComponent(server.user) + "&password=" + encodeURIComponent(server.pass) + "&action=" + encodeURIComponent(action);
+                fetch(baseUrl).then(function(res) {
+                    return res.json();
+                }).then(function(data) {
+                    resolve(Array.isArray(data) ? data : []);
+                }).catch(function() {
+                    var cbName = "matches_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+                    var script = document.createElement("script");
+                    var timer = setTimeout(function() {
+                        if (script.parentNode) document.body.removeChild(script);
+                        delete window[cbName];
+                        resolve([]);
+                    }, 7000);
+
+                    window[cbName] = function(data) {
+                        clearTimeout(timer);
+                        if (script.parentNode) document.body.removeChild(script);
+                        delete window[cbName];
+                        resolve(Array.isArray(data) ? data : []);
+                    };
+
+                    script.src = baseUrl + "&callback=" + cbName;
+                    script.onerror = function() {
+                        clearTimeout(timer);
+                        if (script.parentNode) document.body.removeChild(script);
+                        delete window[cbName];
+                        resolve([]);
+                    };
+                    document.body.appendChild(script);
+                });
+            });
+        }
+
+        function readCachedMatches() {
+            try {
+                var raw = localStorage.getItem(MATCH_CACHE_KEY);
+                if (!raw) return null;
+                var parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.cats) && Array.isArray(parsed.streams) && parsed.cats.length > 0) {
+                    return parsed;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function saveCachedMatches(cats, streams) {
+            try {
+                localStorage.setItem(MATCH_CACHE_KEY, JSON.stringify({
+                    cats: cats,
+                    streams: streams,
+                    updatedAt: Date.now()
+                }));
+            } catch (e) {}
+        }
+
+        function getData(forceRefresh) {
             btnRefresh.classList.add('spinning');
-            
-            if (vipListContainer.children.length === 0) {
+            var cached = !forceRefresh ? readCachedMatches() : null;
+
+            if (cached) {
+                buildList(cached.cats, cached.streams);
+            } else {
                 vipListContainer.innerHTML = '<div class="loading-spinner"><img src="https://i.ibb.co/nN60bp7g/logo.png" class="loading-logo" alt="Loading"><div style="margin-top: 15px;">جاري تحميل المباريات...</div></div>';
             }
 
-            var urlCats = server.host + "/player_api.php?username=" + server.user + "&password=" + server.pass + "&action=get_live_categories";
-            var urlStreams = server.host + "/player_api.php?username=" + server.user + "&password=" + server.pass + "&action=get_live_streams";
+            Promise.all([
+                fetchWithJsonpFallback("get_live_categories"),
+                fetchWithJsonpFallback("get_live_streams")
+            ]).then(function(results) {
+                var cats = results[0] || [];
+                var streams = results[1] || [];
 
-            var cats = [];
-            var streams = [];
-            var loadedCount = 0;
-
-            function checkDone() {
-                loadedCount++;
-                if (loadedCount === 2) {
+                if (cats.length > 0 && streams.length > 0) {
+                    saveCachedMatches(cats, streams);
                     buildList(cats, streams);
-                    btnRefresh.classList.remove('spinning');
+                } else if (!cached) {
+                    var fallbackShared = null;
+                    try {
+                        var sharedRaw = localStorage.getItem("gooallive_cache_server1");
+                        if (sharedRaw) fallbackShared = JSON.parse(sharedRaw);
+                    } catch (e) {}
+
+                    if (fallbackShared && Array.isArray(fallbackShared.cats) && Array.isArray(fallbackShared.streams)) {
+                        buildList(fallbackShared.cats, fallbackShared.streams);
+                    } else {
+                        vipListContainer.innerHTML = '<div style="text-align:center; padding:20px; color:#ef4444;">تعذر جلب المباريات حالياً، اضغط على زر التحديث لإعادة المحاولة.</div>';
+                    }
                 }
-            }
-
-            fetch(urlCats).then(function(res) { return res.json(); }).then(function(data) {
-                cats = data;
-                checkDone();
-            }).catch(function() { checkDone(); });
-
-            fetch(urlStreams).then(function(res) { return res.json(); }).then(function(data) {
-                streams = data;
-                checkDone();
-            }).catch(function() { checkDone(); });
+                btnRefresh.classList.remove('spinning');
+            });
         }
 
         function manualRefresh() {
-            getData();
+            getData(true);
         }
 
         function buildList(cats, streams) {
@@ -206,7 +266,6 @@
                 return;
             }
 
-            // تجميع القنوات حسب القسم وحذف NO MATCH
             var channelsByCat = {};
             for (var i = 0; i < streams.length; i++) {
                 var ch = streams[i];
@@ -259,7 +318,6 @@
                         
                     if (cleanName === '') cleanName = foundCat.category_name;
 
-                    // *** استخدام شعار الويكيبيديا كافتراضي ***
                     var catIcon = league.wikiIcon; 
 
                     var titleDiv = document.createElement('div');
@@ -317,7 +375,7 @@
             }
         }
 
-        getData();
+        getData(false);
     </script>
 </body>
 </html>
