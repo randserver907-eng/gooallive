@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#05070c">
+    <title>GOOALLIVE - مباريات اليوم</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+        html, body { background: #05070c; color: #ffffff; width: 100vw; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+        
+        #mainApp { flex: 1; display: flex; flex-direction: column; width: 100vw; height: 100dvh; background: radial-gradient(circle at top right, #13294b 0%, #090d14 55%, #06080d 100%); overflow: hidden; padding-bottom: env(safe-area-inset-bottom); }
+        
+        .top-header { height: 50px; background: linear-gradient(90deg, #0f2942 0%, #1d1b4b 55%, #0f2942 100%); border-bottom: 1px solid #2b4c7e; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; flex-shrink: 0; padding-top: env(safe-area-inset-top); }
+        .header-left-tools { display: flex; align-items: center; gap: 8px; }
+        
+        .decor-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 999px; background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.22)); border: 1px solid rgba(103, 232, 249, 0.45); color: #e0f2fe; font-size: 11px; font-weight: 800; }
+        .decor-badge img { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; }
+
+        .refresh-btn { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); color: #e0f2fe; font-size: 16px; padding: 4px 8px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .refresh-btn:active { background: rgba(34, 211, 238, 0.25); }
+        .refresh-btn.spinning svg { animation: spin 1s linear infinite; }
+        
+        .current-cat-title { font-size: 13px; font-weight: 700; color: #67e8f9; text-transform: uppercase; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .vip-list { padding: 12px; display: flex; flex-direction: column; gap: 10px; flex: 1; overflow-y: auto; }
+        
+        .vip-item { 
+            background: linear-gradient(155deg, #172740 0%, #111b2e 100%); 
+            border: 1px solid #2b4c7e; 
+            border-radius: 10px; 
+            overflow: hidden; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        
+        .vip-header { 
+            padding: 15px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            cursor: pointer; 
+            font-size: 14px; 
+            font-weight: 700; 
+            color: #e0f2fe; 
+            transition: background 0.2s;
+        }
+        .vip-header:active { background: rgba(56, 189, 248, 0.1); }
+        
+        .header-info { display: flex; align-items: center; gap: 12px; flex: 1; }
+        
+        /* --- تصميم الدائرة خلف الشعار --- */
+        .logo-wrapper {
+            width: 40px; 
+            height: 40px; 
+            background-color: #ffffff; 
+            border-radius: 50%; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+            padding: 4px; 
+        }
+
+        .logo-wrapper img { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: contain; 
+        }
+        
+        .vip-header .arrow { color: #38bdf8; font-size: 20px; font-weight: bold; transition: transform 0.3s; flex-shrink: 0; }
+        .vip-item.open .vip-header .arrow { transform: rotate(-90deg); } 
+        
+        .vip-content { 
+            display: none; 
+            background: #0b1220; 
+            border-top: 1px solid #1c2e4a; 
+            max-height: 250px;
+            overflow-y: auto; 
+        }
+        .vip-item.open .vip-content { display: block; }
+        
+        .vip-content::-webkit-scrollbar { width: 6px; }
+        .vip-content::-webkit-scrollbar-track { background: #0b1220; }
+        .vip-content::-webkit-scrollbar-thumb { background: #2b4c7e; border-radius: 3px; }
+
+        .vip-channel-item { display: flex; align-items: center; gap: 10px; padding: 12px 15px; border-bottom: 1px solid #1c2e4a; text-decoration: none; color: #fff; transition: background 0.2s; }
+        .vip-channel-item:last-child { border-bottom: none; }
+        .vip-channel-item:active { background: rgba(56, 189, 248, 0.15); }
+        .vip-channel-item img { width: 35px; height: 35px; object-fit: contain; border-radius: 4px; flex-shrink: 0; }
+        .vip-channel-item .name { flex: 1; font-size: 12px; font-weight: 600; }
+        .vip-channel-item .play-icon { color: #38bdf8; font-size: 16px; }
+
+        .no-matches-msg { padding: 20px; text-align: center; color: #64748b; font-size: 13px; font-style: italic; }
+
+        .loading-spinner { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; color: #94a3b8; font-size: 14px; height: 100%; }
+        .loading-logo { width: 60px; height: 60px; border-radius: 50%; border: 3px solid rgba(56, 189, 248, 0.2); border-top-color: #38bdf8; animation: spin 1s linear infinite; object-fit: cover; padding: 5px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .bottom-nav { height: 60px; background: #0c1526; border-top: 1px solid #1c2e4a; display: flex; flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom); }
+        .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: transparent; border: none; color: #64748b; font-size: 11px; font-weight: 700; cursor: pointer; transition: color 0.2s; text-decoration: none; }
+        .nav-btn svg { width: 22px; height: 22px; fill: currentColor; }
+        .nav-btn.active { color: #38bdf8; }
+    </style>
+</head>
+<body>
+
+    <div id="mainApp">
+        <div class="top-header">
+            <div class="header-left-tools">
+                <div class="decor-badge">
+                    <img src="https://i.ibb.co/nN60bp7g/logo.png" alt="Logo">
+                    <span>GOOALLIVE</span>
+                </div>
+                <button class="refresh-btn" id="btnRefresh" onclick="manualRefresh()" title="تحديث المباريات">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+                </button>
+            </div>
+            <div class="current-cat-title">مباريات اليوم</div>
+        </div>
+
+        <div class="vip-list" id="vipList">
+            <div class="loading-spinner">
+                <img src="https://i.ibb.co/nN60bp7g/logo.png" class="loading-logo" alt="Loading">
+                <div style="margin-top: 15px;">جاري تحميل المباريات...</div>
+            </div>
+        </div>
+
+        <div class="bottom-nav">
+            <a class="nav-btn" href="index.html">
+                <svg viewBox="0 0 24 24"><path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 14H3V8h18v12zM9 10v8l7-4z"/></svg>
+                القنوات
+            </a>
+            <a class="nav-btn active" href="Matchs.html">
+                <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                مباريات اليوم
+            </a>
+        </div>
+    </div>
+
+    <script>
+        var server = {
+            host: "http://hamza22.com:80",
+            user: "Wylma10",
+            pass: "VB44LMA"
+        };
+
+        // البطولات المطلوبة + روابط شعارات الويكيبيديا (مع تعديل الإيطالي وإلغاء الزوم)
+        var leagues = [
+            { keyword: 'UEFA CHAMPIONS LEAGUE', alt: 'UCL', wikiIcon: 'https://upload.wikimedia.org/wikipedia/en/f/f5/UEFA_Champions_League.svg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original' },
+            { keyword: 'UEFA EUROPA LEAGUE', alt: 'EUROPA', wikiIcon: 'https://upload.wikimedia.org/wikipedia/commons/1/1b/UEFA_Europa_League_logo_%282024_version%29.svg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original' },
+            { keyword: 'PREMIER LEAGUE', alt: 'ENGLISH', wikiIcon: 'https://upload.wikimedia.org/wikipedia/ar/archive/7/72/20240523194429%21Premier_league_logo.svg?utm_source=ar.wikipedia.org&utm_campaign=index&utm_content=original' },
+            { keyword: 'LA LIGA', alt: 'LALIGA', wikiIcon: 'https://upload.wikimedia.org/wikipedia/commons/5/54/LaLiga_EA_Sports_2023_Vertical_Logo.svg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original' },
+            // الرابط الجديد للدوري الإيطالي
+            { keyword: 'SERIE A', alt: 'ITALIAN', wikiIcon: 'https://www.fifplay.com/img/public/serie-a-logo-transparent.png' },
+            { keyword: 'BUNDESLIGA', alt: 'GERMAN', wikiIcon: 'https://upload.wikimedia.org/wikipedia/en/d/df/Bundesliga_logo_%282017%29.svg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original' },
+            { keyword: 'LIGUE 1', alt: 'FRENCH', wikiIcon: 'https://upload.wikimedia.org/wikipedia/commons/7/7b/Logo_Ligue_1_McDonald%27s_2024.svg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original' }
+        ];
+
+        var vipListContainer = document.getElementById('vipList');
+        var btnRefresh = document.getElementById('btnRefresh');
+
+        function getData() {
+            btnRefresh.classList.add('spinning');
+            
+            if (vipListContainer.children.length === 0) {
+                vipListContainer.innerHTML = '<div class="loading-spinner"><img src="https://i.ibb.co/nN60bp7g/logo.png" class="loading-logo" alt="Loading"><div style="margin-top: 15px;">جاري تحميل المباريات...</div></div>';
+            }
+
+            var urlCats = server.host + "/player_api.php?username=" + server.user + "&password=" + server.pass + "&action=get_live_categories";
+            var urlStreams = server.host + "/player_api.php?username=" + server.user + "&password=" + server.pass + "&action=get_live_streams";
+
+            var cats = [];
+            var streams = [];
+            var loadedCount = 0;
+
+            function checkDone() {
+                loadedCount++;
+                if (loadedCount === 2) {
+                    buildList(cats, streams);
+                    btnRefresh.classList.remove('spinning');
+                }
+            }
+
+            fetch(urlCats).then(function(res) { return res.json(); }).then(function(data) {
+                cats = data;
+                checkDone();
+            }).catch(function() { checkDone(); });
+
+            fetch(urlStreams).then(function(res) { return res.json(); }).then(function(data) {
+                streams = data;
+                checkDone();
+            }).catch(function() { checkDone(); });
+        }
+
+        function manualRefresh() {
+            getData();
+        }
+
+        function buildList(cats, streams) {
+            vipListContainer.innerHTML = '';
+
+            if (!cats || !streams || cats.length === 0) {
+                vipListContainer.innerHTML = '<div style="text-align:center; padding:20px; color:#ef4444;">حدث خطأ في الاتصال بالسيرفر.</div>';
+                return;
+            }
+
+            // تجميع القنوات حسب القسم وحذف NO MATCH
+            var channelsByCat = {};
+            for (var i = 0; i < streams.length; i++) {
+                var ch = streams[i];
+                if (!ch.name) continue;
+                
+                var chNameUpper = ch.name.toUpperCase();
+                var isArChannel = /^AR(\b|[^A-Z])/.test(chNameUpper);
+                var isNoMatch = chNameUpper.indexOf('NO MATCH') !== -1;
+                
+                if (isArChannel && !isNoMatch) {
+                    if (!channelsByCat[ch.category_id]) channelsByCat[ch.category_id] = [];
+                    channelsByCat[ch.category_id].push(ch);
+                }
+            }
+
+            var renderedCount = 0;
+
+            for (var l = 0; l < leagues.length; l++) {
+                var league = leagues[l];
+                var foundCat = null;
+
+                for (var j = 0; j < cats.length; j++) {
+                    var cat = cats[j];
+                    if (!cat.category_name) continue;
+                    
+                    var catName = cat.category_name.toUpperCase();
+                    if (/\bES\b/.test(catName)) continue;
+
+                    if (catName.indexOf(league.keyword) !== -1 || (league.alt && catName.indexOf(league.alt) !== -1)) {
+                        foundCat = cat;
+                        break; 
+                    }
+                }
+
+                if (foundCat) {
+                    renderedCount++;
+                    var catChannels = channelsByCat[foundCat.category_id] || [];
+                    
+                    var itemDiv = document.createElement('div');
+                    itemDiv.className = 'vip-item';
+
+                    var cleanName = foundCat.category_name
+                        .replace(/AR/g, '')
+                        .replace(/VIP/g, '')
+                        .replace(/\+?EU\b/gi, '')
+                        .replace(/\bES\b/gi, '')
+                        .replace(/[-:|\[\]\(\)]/g, '')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                        
+                    if (cleanName === '') cleanName = foundCat.category_name;
+
+                    // *** استخدام شعار الويكيبيديا كافتراضي ***
+                    var catIcon = league.wikiIcon; 
+
+                    var titleDiv = document.createElement('div');
+                    titleDiv.className = 'vip-header';
+                    titleDiv.innerHTML = '<div class="header-info"><div class="logo-wrapper"><img src="' + catIcon + '" onerror="this.src=\'https://i.ibb.co/nN60bp7g/logo.png\'"></div><span>' + cleanName + '</span></div><span class="arrow">‹</span>';
+
+                    var contentDiv = document.createElement('div');
+                    contentDiv.className = 'vip-content';
+
+                    titleDiv.onclick = (function(item) {
+                        return function() {
+                            var allItems = document.querySelectorAll('.vip-item');
+                            for (var x = 0; x < allItems.length; x++) {
+                                if (allItems[x] !== item) allItems[x].classList.remove('open');
+                            }
+                            item.classList.toggle('open');
+                        };
+                    })(itemDiv);
+
+                    if (catChannels.length === 0) {
+                        var noMatchDiv = document.createElement('div');
+                        noMatchDiv.className = 'no-matches-msg';
+                        noMatchDiv.innerText = 'لا تتوفر مباريات حالياً في هذا الدوري.';
+                        contentDiv.appendChild(noMatchDiv);
+                    } else {
+                        for (var m = 0; m < catChannels.length; m++) {
+                            var ch = catChannels[m];
+                            var chLink = document.createElement('a');
+                            chLink.className = 'vip-channel-item';
+                            chLink.href = 'player.html';
+                            
+                            var chIconUrl = (ch.stream_icon && ch.stream_icon.startsWith('http')) ? ch.stream_icon : 'https://i.ibb.co/nN60bp7g/logo.png';
+                            chLink.innerHTML = '<img src="' + chIconUrl + '"><div class="name">' + ch.name + '</div><div class="play-icon">▶</div>';
+
+                            chLink.onclick = (function(streamId, chName) {
+                                return function() {
+                                    var streamUrl = server.host + "/live/" + server.user + "/" + server.pass + "/" + streamId + ".ts";
+                                    localStorage.setItem('gooallive_last_stream_url', streamUrl);
+                                    localStorage.setItem('gooallive_last_channel_name', chName);
+                                };
+                            })(ch.stream_id, ch.name);
+
+                            contentDiv.appendChild(chLink);
+                        }
+                    }
+
+                    itemDiv.appendChild(titleDiv);
+                    itemDiv.appendChild(contentDiv);
+                    vipListContainer.appendChild(itemDiv);
+                }
+            }
+
+            if (renderedCount === 0) {
+                vipListContainer.innerHTML = '<div style="text-align:center; padding:20px;">لا توجد أقسام للبطولات المحددة في السيرفر حالياً.</div>';
+            }
+        }
+
+        getData();
+    </script>
+</body>
+</html>

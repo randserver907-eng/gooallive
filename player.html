@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>GOOALLIVE PLAYER</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body { width: 100%; height: 100%; background: #000; overflow: hidden; position: fixed; inset: 0; touch-action: none; }
+    
+    #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000; display: flex; align-items: center; justify-content: center; }
+    
+    #frame { position: relative; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    video { width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none; }
+    
+    #frame.mode-21-9 { width: 100vw; height: 100vh; }
+    #frame.mode-16-9 { width: 100vw; aspect-ratio: 16 / 9; height: auto; max-height: 100vh; }
+    @media (min-aspect-ratio: 16/9) { #frame.mode-16-9 { height: 100vh; width: calc(100vh * 16 / 9); } }
+
+    /* الأزرار العلوية */
+    .controls-overlay { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 60; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.3s ease; }
+    .controls-overlay.show-controls { opacity: 1; visibility: visible; }
+    
+    .left-controls-group { display: flex; gap: 6px; align-items: center; pointer-events: auto; }
+    .ratio-switcher, .custom-controls { display: inline-flex; gap: 6px; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(5px); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; padding: 6px; }
+    
+    .ratio-btn { background: transparent; color: #cbd5e1; border: none; border-radius: 6px; padding: 4px 9px; font-size: 11px; font-weight: 700; }
+    .ratio-btn.active { background: rgba(2, 132, 199, 0.9); color: #fff; }
+    .ctrl-btn { background: transparent; color: #fff; border: none; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+    .ctrl-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+    /* زر الرجوع */
+    .back-btn { 
+        background: rgba(15, 23, 42, 0.6); 
+        backdrop-filter: blur(5px);
+        border: 1px solid rgba(255, 255, 255, 0.15); 
+        border-radius: 8px; 
+        width: 44px; 
+        height: 44px; 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        cursor: pointer;
+    }
+    .back-btn svg { width: 22px; height: 22px; fill: #fff; }
+
+    /* زر التشغيل/الإيقاف في المنتصف */
+    #centerBtnOverlay {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
+      width: 90px; height: 90px; background: rgba(0, 0, 0, 0.5); border: 2px solid rgba(255, 255, 255, 0.4);
+      border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 70;
+      opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+      backdrop-filter: blur(5px); cursor: pointer;
+    }
+    #centerBtnOverlay.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
+    #centerBtnOverlay svg { width: 45px; height: 45px; fill: #fff; opacity: 1; }
+
+    /* الشعار والعلامات المائية */
+    .screen-overlay-img { position: absolute; bottom: 15px; left: 15px; width: 35px; height: auto; opacity: 0.3; z-index: 40; pointer-events: none; }
+    .brand-bottom { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 11px; font-weight: 800; color: #fff; opacity: 0.4; z-index: 50; pointer-events: none;}
+    
+    #tapLayer { position: fixed; inset: 0; z-index: 55; }
+  </style>
+</head>
+<body>
+
+  <div id="stage">
+    <div id="frame" class="mode-21-9">
+      <video id="video" autoplay playsinline webkit-playsinline x5-playsinline></video>
+      <img id="overlayLogo" src="https://i.ibb.co/nN60bp7g/logo.png" class="screen-overlay-img" />
+    </div>
+  </div>
+
+  <div id="tapLayer"></div>
+
+  <div id="centerBtnOverlay" onclick="handleCenterClick(event)">
+    <svg id="centerIconPlay" style="display: none;" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    <svg id="centerIconPause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+  </div>
+  
+  <div class="controls-overlay" id="controlsOverlay">
+    <div class="left-controls-group">
+      <!-- زر الرجوع -->
+      <button class="back-btn" onclick="goBack()">
+        <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+      </button>
+      
+      <div class="ratio-switcher">
+        <button type="button" class="ratio-btn active" id="btn21x9" onclick="setDisplayMode('21:9')">21:9</button>
+        <button type="button" class="ratio-btn" id="btn16x9" onclick="setDisplayMode('16:9')">16:9</button>
+      </div>
+    </div>
+
+    <div class="custom-controls">
+      <button class="ctrl-btn" onclick="toggleMute()"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg></button>
+    </div>
+  </div>
+  
+  <div class="brand-bottom">gooallive.rf.gd</div>
+
+  <script>
+    const frame = document.getElementById("frame"), video = document.getElementById("video");
+    let currentMode = "21:9", hls = null, tsPlayer = null, activeUrl = "", isMuted = false;
+    let orientationWatchdog = null;
+    let hideTopControlsTimeout = null;
+    let hideCenterBtnTimeout = null;
+
+    // الرجوع للقنوات
+    function goBack() {
+        window.location.href = 'index.html';
+    }
+
+    async function forceLandscape() {
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape').catch(() => {});
+        }
+        if (screen.lockOrientation) screen.lockOrientation('landscape');
+      } catch (e) {}
+    }
+
+    function forceImmersiveMode() {
+      try {
+        if (window.Android && window.Android.hideSystemUI) window.Android.hideSystemUI();
+        const el = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        }
+      } catch (e) {}
+    }
+
+    function startOrientationWatchdog() {
+      if (orientationWatchdog) clearInterval(orientationWatchdog);
+      orientationWatchdog = setInterval(() => {
+        if (window.innerHeight > window.innerWidth) {
+          forceLandscape();
+        }
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            forceImmersiveMode();
+        }
+      }, 1000);
+    }
+
+    function showControls() {
+      controlsOverlay.classList.add("show-controls");
+      if (hideTopControlsTimeout) clearTimeout(hideTopControlsTimeout);
+      hideTopControlsTimeout = setTimeout(() => { controlsOverlay.classList.remove("show-controls"); }, 3000);
+
+      const centerBtn = document.getElementById("centerBtnOverlay");
+      centerBtn.classList.add("show");
+      updateCenterIcon(); 
+
+      if (hideCenterBtnTimeout) clearTimeout(hideCenterBtnTimeout);
+      hideCenterBtnTimeout = setTimeout(() => { centerBtn.classList.remove("show"); }, 2500); 
+    }
+
+    function hideControls() {
+      controlsOverlay.classList.remove("show-controls");
+      document.getElementById("centerBtnOverlay").classList.remove("show");
+      if (hideTopControlsTimeout) clearTimeout(hideTopControlsTimeout);
+      if (hideCenterBtnTimeout) clearTimeout(hideCenterBtnTimeout);
+    }
+
+    function updateCenterIcon() {
+      const iconPlay = document.getElementById("centerIconPlay");
+      const iconPause = document.getElementById("centerIconPause");
+      if (video.paused) {
+        iconPlay.style.display = "block";
+        iconPause.style.display = "none";
+      } else {
+        iconPlay.style.display = "none";
+        iconPause.style.display = "block";
+      }
+    }
+
+    function handleCenterClick(event) {
+        event.stopPropagation();
+        if (video.paused) { video.play(); } else { video.pause(); }
+        showControls(); 
+    }
+
+    function toggleMute() { isMuted = !isMuted; video.muted = isMuted; showControls(); }
+
+    let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+    const tapLayer = document.getElementById("tapLayer");
+    
+    tapLayer.addEventListener("touchstart", (e) => { 
+        touchStartX = e.touches[0].clientX; 
+        touchStartY = e.touches[0].clientY; 
+        touchStartTime = Date.now(); 
+    }, { passive: true });
+    
+    tapLayer.addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0], dX = Math.abs(t.clientX - touchStartX), dY = Math.abs(t.clientY - touchStartY), dur = Date.now() - touchStartTime;
+      if (dur < 200 && dX < 15 && dY < 15) {
+        if (controlsOverlay.classList.contains("show-controls")) { hideControls(); }
+        else { showControls(); forceImmersiveMode(); }
+      }
+    }, { passive: true });
+
+    function setDisplayMode(mode) {
+      showControls();
+      const t = mode === "16:9" ? "16:9" : "21:9";
+      frame.classList.remove("mode-21-9", "mode-16-9");
+      frame.classList.add(t === "16:9" ? "mode-16-9" : "mode-21-9");
+      document.getElementById("btn21x9").classList.toggle("active", t === "21:9");
+      document.getElementById("btn16x9").classList.toggle("active", t === "16:9");
+    }
+
+    function getStreamUrl() {
+      try { const l = localStorage.getItem("gooallive_last_stream_url"); if (l) return l.trim(); } catch (e) {}
+      try { const u = new URLSearchParams(window.location.search).get("url"); if (u) return u.trim(); } catch (e) {}
+      return "http://content.jwplatform.com/manifests/vM7nH0Kl.m3u8"; 
+    }
+
+    function playStream(url) {
+      if (!url || url === activeUrl) return;
+      activeUrl = url;
+      if (hls) { hls.destroy(); hls = null; }
+      if (tsPlayer) { tsPlayer.destroy(); tsPlayer = null; }
+
+      if (Hls.isSupported() && /\.m3u8/i.test(url)) {
+        hls = new Hls({ maxBufferLength: 15 });
+        hls.loadSource(url); hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => { video.play(); });
+      } else if (mpegts.isSupported() && /\.ts/i.test(url)) {
+        tsPlayer = mpegts.createPlayer({ type: "mpegts", isLive: true, url }, { enableWorker: true, liveBufferLatencyChasing: true });
+        tsPlayer.attachMediaElement(video); tsPlayer.load(); tsPlayer.play();
+      } else {
+        video.src = url; video.play();
+      }
+    }
+
+    // تشغيل التطبيق مباشرة عند التحميل
+    window.addEventListener("load", () => {
+      setDisplayMode("21:9");
+      
+      // تفعيل الأوضاع الإجبارية فوراً
+      forceImmersiveMode();
+      forceLandscape();
+      startOrientationWatchdog();
+
+      // جلب الرابط وتشغيل البث
+      const url = getStreamUrl();
+      playStream(url);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) { forceLandscape(); forceImmersiveMode(); }
+    });
+
+    window.addEventListener("resize", () => {
+      if (window.innerHeight > window.innerWidth) { forceLandscape(); }
+    });
+  </script>
+</body>
+</html>

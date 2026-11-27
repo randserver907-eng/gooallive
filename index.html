@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#05070c">
+    <title>GOOALLIVE - القنوات</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+        html, body { background: #05070c; color: #ffffff; width: 100vw; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+        
+        #mainApp { flex: 1; display: flex; flex-direction: column; width: 100vw; height: 100dvh; background: radial-gradient(circle at top right, #13294b 0%, #090d14 55%, #06080d 100%); overflow: hidden; padding-bottom: env(safe-area-inset-bottom); }
+        
+        .top-header { height: 50px; background: linear-gradient(90deg, #0f2942 0%, #1d1b4b 55%, #0f2942 100%); border-bottom: 1px solid #2b4c7e; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; flex-shrink: 0; padding-top: env(safe-area-inset-top); }
+        .header-left-tools { display: flex; align-items: center; gap: 8px; }
+        
+        .decor-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 999px; background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.22)); border: 1px solid rgba(103, 232, 249, 0.45); color: #e0f2fe; font-size: 11px; font-weight: 800; }
+        .decor-badge img { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; }
+        
+        .ping-bar { display: inline-flex; align-items: center; gap: 4px; background: rgba(9, 17, 30, 0.82); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 6px; padding: 4px 6px; font-size: 10px; font-weight: 700; color: #e0f2fe; min-width: 64px; justify-content: center; }
+        .ping-dot { width: 6px; height: 6px; border-radius: 50%; background: #38bdf8; }
+        .ping-dot.good { background: #22c55e; } .ping-dot.mid { background: #eab308; } .ping-dot.bad { background: #ef4444; }
+        
+        /* زر التحديث */
+        .refresh-btn { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); color: #e0f2fe; font-size: 16px; padding: 4px 8px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .refresh-btn:active { background: rgba(34, 211, 238, 0.25); }
+        .refresh-btn.spinning svg { animation: spin 1s linear infinite; }
+        
+        .current-cat-title { font-size: 13px; font-weight: 700; color: #67e8f9; text-transform: uppercase; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .server-switch-bar { padding: 6px 8px; background: #0c1526; border-bottom: 1px solid #1c2e4a; display: flex; gap: 6px; flex-shrink: 0; }
+        .server-tab-btn { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #2c4770; background: #142238; color: #bae6fd; font-size: 12px; font-weight: 700; text-align: center; }
+        .server-tab-btn.active { background: linear-gradient(90deg, #0284c7 0%, #4f46e5 100%); border-color: #67e8f9; color: #ffffff; }
+        
+        .categories-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 10px; background: #0b1220; border-bottom: 1px solid #1c2e4a; flex-shrink: 0; }
+        .categories-scroll::-webkit-scrollbar { display: none; }
+        .category-item { padding: 8px 12px; border-radius: 20px; background: #142238; border: 1px solid #2c4770; white-space: nowrap; font-size: 12px; font-weight: 600; color: #e2e8f0; }
+        .category-item.active { background: linear-gradient(90deg, #0284c7 0%, #4f46e5 100%); border-color: #67e8f9; color: #fff; }
+        
+        .channels-grid-container { flex: 1; overflow-y: auto; padding: 10px; }
+        .channels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+        .channel-tile { background: linear-gradient(155deg, #172740 0%, #111b2e 60%, #0d1422 100%); border: 1px solid #263d63; border-radius: 8px; aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 4px; text-decoration: none; color: inherit; }
+        .channel-tile img { max-width: 70%; max-height: 50%; object-fit: contain; margin-bottom: 5px; }
+        .channel-tile-name { font-size: 10px; font-weight: 600; color: #e0f2fe; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 100%; }
+
+        .loading-spinner { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; color: #94a3b8; font-size: 14px; height: 100%; }
+        .loading-logo { width: 80px; height: 80px; border-radius: 50%; border: 3px solid rgba(56, 189, 248, 0.2); border-top-color: #38bdf8; animation: spin 1s linear infinite; object-fit: cover; padding: 5px; }
+        .loading-percent { margin-top: 15px; font-size: 18px; font-weight: 800; color: #67e8f9; font-variant-numeric: tabular-nums; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .bottom-nav { height: 60px; background: #0c1526; border-top: 1px solid #1c2e4a; display: flex; flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom); }
+        .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: transparent; border: none; color: #64748b; font-size: 11px; font-weight: 700; cursor: pointer; transition: color 0.2s; text-decoration: none; }
+        .nav-btn svg { width: 22px; height: 22px; fill: currentColor; }
+        .nav-btn.active { color: #38bdf8; }
+    </style>
+</head>
+<body>
+
+    <div id="mainApp">
+        <div class="top-header">
+            <div class="header-left-tools">
+                <div class="decor-badge">
+                    <img src="https://i.ibb.co/nN60bp7g/logo.png" alt="Logo">
+                    <span>GOOALLIVE</span>
+                </div>
+                <div class="ping-bar" id="pingBar">
+                    <span class="ping-dot" id="pingDot"></span>
+                    <span id="pingValue">-- ms</span>
+                </div>
+                <!-- زر التحديث -->
+                <button class="refresh-btn" id="btnRefresh" onclick="manualRefresh()" title="تحديث القنوات">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+                </button>
+            </div>
+            <div class="current-cat-title" id="currentCatTitle">الكل</div>
+        </div>
+
+        <div class="server-switch-bar">
+            <button class="server-tab-btn active" id="btnServer1" onclick="activateServer('server1')">رياضة شامل</button>
+            <button class="server-tab-btn" id="btnServer2" onclick="activateServer('server2')">بي ان سبورتس</button>
+        </div>
+        
+        <div class="categories-scroll" id="categoriesList"></div>
+        
+        <div class="channels-grid-container" id="gridScrollContainer">
+            <div class="channels-grid" id="channelsGrid"></div>
+        </div>
+
+        <div class="bottom-nav">
+            <a class="nav-btn active" href="index.html">
+                <svg viewBox="0 0 24 24"><path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 14H3V8h18v12zM9 10v8l7-4z"/></svg>
+                القنوات
+            </a>
+            <a class="nav-btn" href="Matchs.html">
+                <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                مباريات اليوم
+            </a>
+        </div>
+    </div>
+
+    <script>
+        function forceImmersiveMode() {
+            try {
+                if (window.Android && window.Android.hideSystemUI) window.Android.hideSystemUI();
+                const el = document.documentElement;
+                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                    if (el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).catch(function(){});
+                    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+                }
+            } catch (e) {}
+        }
+        window.addEventListener("load", forceImmersiveMode);
+
+        const SERVERS = {
+            server1: { key: 'server1', label: 'رياضة شامل', host: 'http://hamza22.com:80', user: 'Wylma10', pass: 'VB44LMA' },
+            server2: { key: 'server2', label: 'بي ان سبورتس', host: 'http://hamza22.com:80', user: '6XT5FHH', pass: 'LD9PGT0' }
+        };
+        let currentServerKey = localStorage.getItem('gooallive_last_server') || 'server1';
+        
+        function getActiveServer() { return SERVERS[currentServerKey] || SERVERS.server1; }
+
+        const btnServer1 = document.getElementById('btnServer1');
+        const btnServer2 = document.getElementById('btnServer2');
+        const pingDot = document.getElementById('pingDot');
+        const pingValue = document.getElementById('pingValue');
+
+        function renderPingBadge(ms) {
+            pingDot.classList.remove('good', 'mid', 'bad');
+            if (typeof ms !== 'number' || isNaN(ms) || ms <= 0 || ms > 999) { 
+                if (ms > 999) { pingValue.innerText = '+999 ms'; pingDot.classList.add('bad'); }
+                else { pingDot.classList.add('bad'); pingValue.innerText = '-- ms'; }
+                return; 
+            }
+            pingValue.innerText = `${Math.round(ms)} ms`;
+            if (ms < 180) pingDot.classList.add('good'); 
+            else if (ms < 500) pingDot.classList.add('mid'); 
+            else pingDot.classList.add('bad');
+        }
+
+        function measureServerPing(srv) {
+            const start = performance.now();
+            fetch(`${srv.host}/player_api.php?username=${srv.user}&password=${srv.pass}&action=get_live_categories`)
+                .then(() => { if (srv.key === currentServerKey) renderPingBadge(performance.now() - start); })
+                .catch(() => renderPingBadge(null));
+        }
+
+        function activateServer(targetKey) {
+            if (!SERVERS[targetKey]) return;
+            currentServerKey = targetKey;
+            localStorage.setItem('gooallive_last_server', currentServerKey);
+            btnServer1.classList.toggle('active', currentServerKey === 'server1');
+            btnServer2.classList.toggle('active', currentServerKey === 'server2');
+            
+            serverCategories = [];
+            allChannels = [];
+            categoryChannelsMap.clear();
+            categoriesList.innerHTML = '';
+            channelsGrid.innerHTML = '';
+            
+            pingValue.innerText = '...';
+            measureServerPing(SERVERS[targetKey]);
+            initXtream(true); // إجبار التحديث عند تبديل السيرفر
+        }
+
+        function buildStreamUrl(streamId) { const srv = getActiveServer(); return `${srv.host}/live/${srv.user}/${srv.pass}/${streamId}.ts`; }
+
+        const DEFAULT_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 44"><rect width="64" height="44" rx="6" fill="%23172942"></rect><polygon points="26,13 43,22 26,31" fill="%2338bdf8"></polygon></svg>`;
+        const LOGO_URL = "https://i.ibb.co/nN60bp7g/logo.png";
+        const categoriesList = document.getElementById('categoriesList');
+        const channelsGrid = document.getElementById('channelsGrid');
+        const currentCatTitle = document.getElementById('currentCatTitle');
+        const btnRefresh = document.getElementById('btnRefresh');
+
+        let serverCategories = [], categoryChannelsMap = new Map(), allChannels = [];
+        let activeCategoryId = 'all', activeCategoryName = 'الكل', filteredChannels = [], renderedCount = 0;
+        const BATCH_SIZE = 80;
+        let historyList = JSON.parse(localStorage.getItem('xtream_history') || '[]');
+        let progressInterval = null;
+
+        const TOURNAMENT_ORDER_MATCHERS = [
+            (n) => n.includes('GOLDEN EVENTS') || n.includes('LIVE EVENTS') || n.includes('EVENTS'),
+            (n) => n.includes('CHAMPIONS LEAGUE') || n.includes('UEFA CHAMPIONS'),
+            (n) => n.includes('PREMIER LEAGUE'),
+            (n) => n.includes('LA LIGA') || n.includes('LALIGA') || n.includes('SPANISH'),
+            (n) => n.includes('SERIE A') || n.includes('ITALIAN'),
+            (n) => n.includes('BUNDESLIGA') || n.includes('GERMAN'),
+            (n) => n.includes('LIGUE 1') || n.includes('FRENCH'),
+            (n) => n.includes('PORTUGAL') || n.includes('PRIMEIRA') || n.includes('PORTUGUESE')
+        ];
+
+        function normalizeUpper(text) { return String(text || '').trim().toUpperCase(); }
+        function isExcludedChannelOrCategory(name) {
+            const u = normalizeUpper(name);
+            if (!u) return true;
+            if (/\bART\b/.test(u) || u.startsWith('ART ') || u.endsWith(' ART') || u.includes('ART SPORT') || u.includes('ART AFLAM') || u.includes('ART CINEMA')) return true;
+            if ((u.includes('BEIN') || u.includes('BE IN')) && (u.includes('MOVIE') || u.includes('MOVIES') || u.includes('BOX OFFICE') || u.includes('FILMS'))) return true;
+            return false;
+        }
+        function isAlwanSports(name) { const u = normalizeUpper(name); return u.includes('ALWAN SPORT') || u.includes('ALWAN SPORTS') || u.includes('الوان الرياض'); }
+        function isBeinSports(name) { const u = normalizeUpper(name); if (isExcludedChannelOrCategory(u)) return false; return u.includes('BEIN') || u.includes('BE IN') || u.includes('بي ان'); }
+        function getLeagueOrderRank(name) {
+            const u = normalizeUpper(name);
+            for (let i = 0; i < TOURNAMENT_ORDER_MATCHERS.length; i++) { if (TOURNAMENT_ORDER_MATCHERS[i](u)) return i; }
+            if (u.includes('LEAGUE') || u.includes('CUP') || u.includes('CHAMPION') || u.includes('TOURNAMENT') || u.includes('LIGA') || u.includes('SERIE') || u.includes('BUNDESLIGA') || u.includes('LIGUE') || u.includes('دوري') || u.includes('كأس') || u.includes('بطولة')) return TOURNAMENT_ORDER_MATCHERS.length;
+            return -1;
+        }
+        function getGroupRank(name) {
+            const leagueRank = getLeagueOrderRank(name);
+            if (leagueRank !== -1) return 10 + leagueRank;
+            if (isAlwanSports(name)) return 100;
+            if (isBeinSports(name)) return 200;
+            return 300;
+        }
+        function startsWithAR(text) { if (!text) return false; const clean = normalizeUpper(text); return /^AR(\b|[^A-Z])/.test(clean); }
+        function isStarzplayCategory(categoryName) { return normalizeUpper(categoryName).includes('STARZPLAY'); }
+        function isArabicSportsCategory(categoryName) { return normalizeUpper(categoryName).includes('ARABIC SPORTS'); }
+        function sortFilteredChannels(list) { return [...list].sort((a, b) => getGroupRank(a.name) - getGroupRank(b.name)); }
+
+        function processXtreamPayload(rawCategories, rawChannels) {
+            const channelsByCat = new Map();
+            rawChannels.forEach(ch => {
+                if (!ch || !ch.name || isExcludedChannelOrCategory(ch.name)) return;
+                const cid = String(ch.category_id);
+                if (!channelsByCat.has(cid)) channelsByCat.set(cid, []);
+                channelsByCat.get(cid).push(ch);
+            });
+
+            const entries = [];
+            for (const cat of rawCategories) {
+                const cid = String(cat.category_id);
+                const cname = cat.category_name || '';
+                if (isExcludedChannelOrCategory(cname)) { if (isArabicSportsCategory(cname)) break; continue; }
+                const catRawChannels = channelsByCat.get(cid) || [];
+                const arChannelsInCat = catRawChannels.filter(ch => startsWithAR(ch.name));
+                const isStarz = isStarzplayCategory(cname);
+                const validChannelsForCat = isStarz ? catRawChannels : arChannelsInCat;
+                if (validChannelsForCat.length === 0) { if (isArabicSportsCategory(cname)) break; continue; }
+                entries.push({ category_id: cid, category_name: cname, channels: sortFilteredChannels(validChannelsForCat), groupRank: getGroupRank(cname) });
+                if (isArabicSportsCategory(cname)) break;
+            }
+
+            entries.sort((a, b) => a.groupRank - b.groupRank);
+            const seenIds = new Set();
+            const finalCategories = [];
+            const uniqueChannelsMap = new Map();
+            categoryChannelsMap.clear();
+
+            for (const item of entries) {
+                if (seenIds.has(item.category_id)) continue;
+                if (!item.channels || item.channels.length === 0) continue;
+                seenIds.add(item.category_id);
+                finalCategories.push(item);
+                categoryChannelsMap.set(item.category_id, item.channels);
+                item.channels.forEach(ch => uniqueChannelsMap.set(String(ch.stream_id), ch));
+            }
+
+            serverCategories = finalCategories;
+            allChannels = sortFilteredChannels(Array.from(uniqueChannelsMap.values()));
+            
+            renderSidebarCategories();
+            selectCategory('all', 'الكل');
+        }
+
+        function prepareChannelHrefTransfer(streamUrl, channelName, streamId, tileEl) {
+            forceImmersiveMode();
+            if (tileEl) {
+                document.querySelectorAll('.channel-tile').forEach(t => t.style.borderColor = '#263d63');
+                tileEl.style.borderColor = '#22d3ee';
+            }
+            if (streamId) {
+                historyList = [String(streamId), ...historyList.filter(id => id !== String(streamId))].slice(0, 50);
+                localStorage.setItem('xtream_history', JSON.stringify(historyList));
+            }
+            try {
+                localStorage.setItem('gooallive_last_stream_url', streamUrl);
+                localStorage.setItem('gooallive_last_channel_name', channelName || 'قناة البث');
+            } catch (e) {}
+        }
+
+        function loadXtreamEndpoint(action) {
+            return new Promise((resolve) => {
+                const srv = getActiveServer();
+                const baseUrl = `${srv.host}/player_api.php?username=${encodeURIComponent(srv.user)}&password=${encodeURIComponent(srv.pass)}&action=${encodeURIComponent(action)}`;
+                fetch(baseUrl).then(res => res.json()).then(data => resolve(Array.isArray(data) ? data : [])).catch(() => {
+                    const cbName = `xtream_cb_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+                    const script = document.createElement('script');
+                    window[cbName] = function(data) { if(script.parentNode) document.body.removeChild(script); delete window[cbName]; resolve(Array.isArray(data) ? data : []); };
+                    script.src = `${baseUrl}&callback=${cbName}`;
+                    script.onerror = () => { if (document.body.contains(script)) document.body.removeChild(script); delete window[cbName]; resolve([]); };
+                    document.body.appendChild(script);
+                });
+            });
+        }
+
+        function showLoadingUI() {
+            let pct = 0;
+            if (progressInterval) clearInterval(progressInterval);
+            channelsGrid.innerHTML = `
+                <div class="loading-spinner" style="grid-column: 1/-1;">
+                    <img src="${LOGO_URL}" class="loading-logo" alt="Loading">
+                    <div class="loading-percent" id="loadingPct">0%</div>
+                </div>
+            `;
+            progressInterval = setInterval(() => {
+                if (pct < 95) { pct += Math.floor(Math.random() * 5) + 1; if (pct > 95) pct = 95; const el = document.getElementById('loadingPct'); if (el) el.innerText = `${pct}%`; }
+            }, 100);
+        }
+
+        async function initXtream(forceRefresh = false) {
+            // إظهار دوّارة التحديث في الزر العلوي
+            btnRefresh.classList.add('spinning');
+
+            const cacheKey = `gooallive_cache_${currentServerKey}`;
+            const cachedData = localStorage.getItem(cacheKey);
+            
+            if (!forceRefresh && cachedData) {
+                try {
+                    const parsed = JSON.parse(cachedData);
+                    if (parsed && parsed.cats && parsed.streams) processXtreamPayload(parsed.cats, parsed.streams);
+                } catch (e) {}
+            } else {
+                showLoadingUI();
+            }
+
+            const [cats, streams] = await Promise.all([loadXtreamEndpoint('get_live_categories'), loadXtreamEndpoint('get_live_streams')]);
+            if (cats.length > 0 && streams.length > 0) {
+                try { 
+                    localStorage.setItem(cacheKey, JSON.stringify({ cats: cats, streams: streams, timestamp: Date.now() })); 
+                    localStorage.setItem(`gooallive_raw_cache_${currentServerKey}`, JSON.stringify({ cats: cats, streams: streams }));
+                } catch (e) {}
+                
+                processXtreamPayload(cats, streams);
+            }
+
+            if (progressInterval) { clearInterval(progressInterval); const el = document.getElementById('loadingPct'); if (el) el.innerText = `100%`; }
+            
+            // إيقاف دوّارة التحديث
+            btnRefresh.classList.remove('spinning');
+        }
+
+        // دالة التحديث اليدوي
+        function manualRefresh() {
+            initXtream(true); // إجبار التحديث من السيرفر
+        }
+
+        // التحديث التلقائي عند تغيير التاريخ
+        function checkDailyRefresh() {
+            const today = new Date().toDateString(); // مثلاً: "Wed Nov 26 2026"
+            const lastDate = localStorage.getItem('gooallive_last_visit_date');
+            
+            if (lastDate !== today) {
+                // تحديث التاريخ الجديد
+                localStorage.setItem('gooallive_last_visit_date', today);
+                
+                if (lastDate) {
+                    // إذا لم تكن أول زيارة، فنحن في يوم جديد!
+                    // عرض رسالة للمستخدم
+                    const toast = document.createElement('div');
+                    toast.style.cssText = "position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#0284c7; color:#fff; padding:10px 20px; border-radius:20px; font-weight:bold; z-index:9999; box-shadow:0 4px 12px rgba(0,0,0,0.3);";
+                    toast.innerText = "التحديث اليومي جاري...";
+                    document.body.appendChild(toast);
+                    
+                    // مسح كاش البيانات لإجبار السيرفر على جلب بيانات اليوم الجديد
+                    localStorage.removeItem(`gooallive_cache_server1`);
+                    localStorage.removeItem(`gooallive_cache_server2`);
+                    localStorage.removeItem(`gooallive_raw_cache_server1`);
+                    localStorage.removeItem(`gooallive_raw_cache_server2`);
+                    
+                    // تشغيل التحديث
+                    initXtream(true);
+                    
+                    // إخفاء الرسالة بعد 3 ثواني
+                    setTimeout(() => { if(toast.parentNode) document.body.removeChild(toast); }, 3000);
+                }
+            }
+        }
+
+        function renderSidebarCategories() {
+            categoriesList.innerHTML = '';
+            const validHistoryCount = historyList.filter(id => allChannels.some(ch => String(ch.stream_id) === String(id))).length;
+            const specialCats = [];
+            if (allChannels.length > 0) specialCats.push({ id: 'all', name: 'الكل' });
+            if (validHistoryCount > 0) specialCats.push({ id: 'history', name: 'السجل' });
+            const mappedServerCats = serverCategories.map(c => ({ id: String(c.category_id), name: c.category_name }));
+            const combined = [...specialCats, ...mappedServerCats];
+
+            combined.forEach(cat => {
+                const div = document.createElement('div');
+                div.className = 'category-item' + (String(activeCategoryId) === String(cat.id) ? ' active' : '');
+                div.dataset.catId = cat.id;
+                div.innerText = cat.name;
+                div.onclick = () => selectCategory(cat.id, cat.name);
+                categoriesList.appendChild(div);
+            });
+        }
+
+        function selectCategory(catId, catName) {
+            activeCategoryId = String(catId);
+            activeCategoryName = catName;
+            currentCatTitle.innerText = catName;
+            document.querySelectorAll('.category-item').forEach(el => { el.classList.toggle('active', String(el.dataset.catId) === activeCategoryId); });
+            applyChannelFilters();
+        }
+
+        function applyChannelFilters() {
+            let base = [];
+            if (activeCategoryId === 'all') base = allChannels;
+            else if (activeCategoryId === 'history') base = historyList.map(id => allChannels.find(ch => String(ch.stream_id) === String(id))).filter(Boolean);
+            else base = categoryChannelsMap.get(activeCategoryId) || [];
+            filteredChannels = base;
+            renderChannelsGrid(true);
+        }
+
+        function renderChannelsGrid(reset = false) {
+            if (reset) { channelsGrid.innerHTML = ''; renderedCount = 0; document.getElementById('gridScrollContainer').scrollTop = 0; }
+            if (filteredChannels.length === 0) { channelsGrid.innerHTML = `<div class="loading-spinner"><div>لا توجد قنوات.</div></div>`; return; }
+            
+            const slice = filteredChannels.slice(renderedCount, renderedCount + BATCH_SIZE);
+            const frag = document.createDocumentFragment();
+            
+            slice.forEach(ch => {
+                const tile = document.createElement('a');
+                tile.className = 'channel-tile';
+                tile.href = 'player.html';
+                const icon = (ch.stream_icon && ch.stream_icon.startsWith('http')) ? ch.stream_icon : DEFAULT_SVG;
+                tile.innerHTML = `<img src="${icon}" loading="lazy" onerror="this.src='${DEFAULT_SVG}'"><div class="channel-tile-name">${ch.name}</div>`;
+                tile.addEventListener('click', () => prepareChannelHrefTransfer(buildStreamUrl(ch.stream_id), ch.name, ch.stream_id, tile));
+                frag.appendChild(tile);
+            });
+            
+            channelsGrid.appendChild(frag);
+            renderedCount += slice.length;
+
+            if (renderedCount < filteredChannels.length) {
+                const moreWrap = document.createElement('div');
+                moreWrap.style.gridColumn = '1 / -1';
+                moreWrap.style.textAlign = 'center';
+                moreWrap.style.padding = '15px';
+                moreWrap.innerHTML = `<button style="background:#0284c7; color:#fff; border:none; padding:10px 20px; border-radius:6px; font-weight:bold;" onclick="renderChannelsGrid(false)">عرض المزيد</button>`;
+                channelsGrid.appendChild(moreWrap);
+            }
+        }
+
+        // التهيئة الأولية
+        btnServer1.classList.toggle('active', currentServerKey === 'server1');
+        btnServer2.classList.toggle('active', currentServerKey === 'server2');
+        measureServerPing(getActiveServer());
+        
+        // التحقق من التحديث اليومي أولاً، ثم بدء التطبيق
+        checkDailyRefresh();
+        initXtream(false);
+    </script>
+</body>
+</html>
