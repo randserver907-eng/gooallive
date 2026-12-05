@@ -179,9 +179,9 @@
     }
 
     .logo-dock {
-      position: absolute;
-      bottom: 54px;
-      left: 15px;
+      position: fixed;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      left: calc(14px + env(safe-area-inset-left));
       height: 36px;
       display: inline-flex;
       align-items: center;
@@ -240,13 +240,13 @@
   <div id="stage">
     <div id="frame" class="mode-21-9">
       <video id="video" autoplay muted playsinline webkit-playsinline x5-playsinline></video>
+    </div>
+  </div>
 
-      <div class="logo-dock" id="logoDock">
-        <img id="overlayLogo" src="https://i.ibb.co/nN60bp7g/logo.png" class="screen-overlay-img" alt="Logo" />
-        <div class="logo-rail-mask">
-          <span id="logoTypewriter" class="logo-typewriter-text"></span>
-        </div>
-      </div>
+  <div class="logo-dock" id="logoDock">
+    <img id="overlayLogo" src="https://i.ibb.co/nN60bp7g/logo.png" class="screen-overlay-img" alt="Logo" />
+    <div class="logo-rail-mask">
+      <span id="logoTypewriter" class="logo-typewriter-text"></span>
     </div>
   </div>
 
@@ -283,6 +283,16 @@
     const SERVER_INTERVAL_MS = 8000;
     const LOGO_BADGE_TEXT = "GOOALLIVE";
     const BADGE_CYCLE_INTERVAL_MS = 22000;
+    const PROXY_BASE_URL = "https://green-rice-e724.randserver907.workers.dev";
+
+    function normalizeStreamUrlForHttps(rawUrl) {
+      const clean = (rawUrl || "").trim();
+      if (!clean) return "";
+      if (window.location.protocol === "https:" && /^http:\/\//i.test(clean)) {
+        return `${PROXY_BASE_URL}/?src=${encodeURIComponent(clean)}`;
+      }
+      return clean;
+    }
 
     const frame = document.getElementById("frame");
     const video = document.getElementById("video");
@@ -515,7 +525,15 @@
       if (isUserPaused || video.paused) {
         isUserPaused = false;
         syncRatioAndOrientation("21:9", true);
-        if (video.src) video.play().catch(() => {});
+        if (hls) {
+          try { hls.startLoad(); } catch (e) {}
+        }
+        if (tsPlayer) {
+          try { tsPlayer.play(); } catch (e) {}
+        }
+        if (video.src) {
+          video.play().catch(() => {});
+        }
       } else {
         isUserPaused = true;
         try { video.pause(); } catch (e) {}
@@ -588,22 +606,23 @@
 
       const srv = channelServers[currentServerIdx];
       const srvNum = srv ? Number(srv.index) : (currentServerIdx + 1);
-      const url = (srv.url || "").trim();
+      const rawUrl = (srv.url || "").trim();
+      const url = normalizeStreamUrlForHttps(rawUrl);
       updateServerButtonsUi();
       showBottomToast(`التبديل إلى ${srvNum}`);
 
       try {
-        localStorage.setItem("gooallive_last_stream_url", url);
+        localStorage.setItem("gooallive_last_stream_url", rawUrl);
         localStorage.setItem("gooallive_last_server_label", String(srvNum));
       } catch (e) {}
 
       scheduleNextServer(currentServerIdx, mySession);
 
       video.muted = isMuted;
-      const isHls = /\.m3u8(\?.*)?$/i.test(url);
+      const isHls = /\.m3u8(\?.*)?$/i.test(rawUrl) || /\.m3u8(\?.*)?$/i.test(url);
 
       const kickPlay = () => {
-        if (mySession === sessionId && !isUserPaused && video.paused) {
+        if (mySession === sessionId && !isUserPaused) {
           video.play().catch(() => {});
         }
       };
@@ -615,6 +634,7 @@
           serverTimer = null;
         }
         isLivePlaying = true;
+        isUserPaused = false;
         serverErrorBanner.classList.remove("show");
         syncRatioAndOrientation(currentRatioMode, currentRatioMode === "21:9");
         updateCenterIcon();
@@ -661,12 +681,14 @@
         video.play().catch(() => {});
       }
 
+      kickPlay();
       updateCenterIcon();
     }
 
     function selectServerByNumber(srvNum) {
       const idx = channelServers.findIndex(s => Number(s.index) === Number(srvNum));
       if (idx !== -1) {
+        isUserPaused = false;
         startServer(idx);
         showControls();
       }
