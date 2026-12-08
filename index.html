@@ -1,708 +1,664 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="theme-color" content="#05070c">
-    <title>GOOALLIVE - القنوات</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
-        html, body { background: #05070c; color: #ffffff; width: 100vw; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#070d19" />
+  <title>GOOALLIVE - القنوات</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body { background: #070d19; color: #ffffff; width: 100vw; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
 
-        #mainApp { flex: 1; display: flex; flex-direction: column; width: 100vw; height: 100dvh; background: radial-gradient(circle at top right, #13294b 0%, #090d14 55%, #06080d 100%); overflow: hidden; padding-bottom: env(safe-area-inset-bottom); }
+    #mainApp {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+      background: radial-gradient(circle at top right, #142b4d 0%, #09101d 60%, #060a12 100%);
+      overflow: hidden;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
 
-        .top-header { height: 50px; background: linear-gradient(90deg, #0f2942 0%, #1d1b4b 55%, #0f2942 100%); border-bottom: 1px solid #2b4c7e; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; flex-shrink: 0; padding-top: env(safe-area-inset-top); }
-        .header-left-tools { display: flex; align-items: center; gap: 8px; }
+    .top-header {
+      height: 54px;
+      background: #0c172a;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      flex-shrink: 0;
+      padding-top: env(safe-area-inset-top);
+      z-index: 10;
+    }
 
-        .decor-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 999px; background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.22)); border: 1px solid rgba(103, 232, 249, 0.45); color: #e0f2fe; font-size: 11px; font-weight: 800; }
-        .decor-badge img { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; }
+    .brand-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-box img {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      color: #f8fafc;
+    }
 
-        .refresh-btn { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); color: #e0f2fe; font-size: 16px; padding: 4px 8px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-        .refresh-btn:active { background: rgba(34, 211, 238, 0.25); }
-        .refresh-btn.spinning svg { animation: spin 1s linear infinite; }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-icon-btn {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #e0f2fe;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .header-icon-btn:active { transform: scale(0.92); }
+    .header-icon-btn svg { width: 19px; height: 19px; fill: currentColor; }
 
-        .current-cat-title { font-size: 13px; font-weight: 700; color: #67e8f9; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .spin-anim {
+      animation: spin360 0.75s linear infinite;
+    }
+    @keyframes spin360 {
+      to { transform: rotate(360deg); }
+    }
 
-        .categories-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 10px; background: #0b1220; border-bottom: 1px solid #1c2e4a; flex-shrink: 0; }
-        .categories-scroll::-webkit-scrollbar { display: none; }
-        .category-item { padding: 8px 14px; border-radius: 20px; background: #142238; border: 1px solid #2c4770; white-space: nowrap; font-size: 12px; font-weight: 700; color: #e2e8f0; cursor: pointer; }
-        .category-item.active { background: linear-gradient(90deg, #0284c7 0%, #4f46e5 100%); border-color: #67e8f9; color: #fff; }
+    .content-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 12px 18px;
+    }
 
-        .channels-grid-container { flex: 1; overflow-y: auto; padding: 10px; }
-        .channels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 10px; }
-        .channel-tile { background: linear-gradient(155deg, #172740 0%, #111b2e 60%, #0d1422 100%); border: 1px solid #263d63; border-radius: 8px; aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 6px; text-decoration: none; color: inherit; cursor: pointer; transition: border-color 0.2s ease, transform 0.15s ease; }
-        .channel-tile:active { transform: scale(0.97); }
-        .channel-tile.selected { border-color: #22d3ee; }
-        .channel-tile img { max-width: 62%; max-height: 46%; object-fit: contain; margin-bottom: 7px; border-radius: 4px; }
-        .channel-tile-name { font-size: 10.5px; font-weight: 700; color: #e0f2fe; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 100%; line-height: 1.3; }
+    .sections-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
 
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .section-group-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #7dd3fc;
+      padding: 2px 4px;
+      margin-top: 2px;
+      direction: ltr;
+      text-align: left;
+    }
 
-        .bottom-nav { height: 60px; background: #0c1526; border-top: 1px solid #1c2e4a; display: flex; flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom); }
-        .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: transparent; border: none; color: #64748b; font-size: 11px; font-weight: 700; cursor: pointer; transition: color 0.2s; text-decoration: none; }
-        .nav-btn svg { width: 22px; height: 22px; fill: currentColor; }
-        .nav-btn.active { color: #38bdf8; }
-    </style>
+    .section-card-btn {
+      width: 100%;
+      min-height: 54px;
+      background: linear-gradient(135deg, #162a47 0%, #101f36 100%);
+      color: #f8fafc;
+      border: 1px solid rgba(103, 232, 249, 0.25);
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 16px;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+      direction: ltr;
+    }
+    .section-card-btn:active {
+      transform: scale(0.985);
+      border-color: #38bdf8;
+    }
+
+    .channels-view {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .channels-view.active {
+      display: flex;
+    }
+
+    .channels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 10px;
+    }
+
+    .channel-tile {
+      background: linear-gradient(160deg, #16243b 0%, #0e1726 100%);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 6px;
+      text-decoration: none;
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .channel-tile:active {
+      transform: scale(0.96);
+      border-color: #38bdf8;
+    }
+    .channel-tile img {
+      max-width: 64%;
+      max-height: 48%;
+      object-fit: contain;
+      margin-bottom: 7px;
+      border-radius: 4px;
+    }
+    .channel-tile-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: #f1f5f9;
+      text-align: center;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      width: 100%;
+      line-height: 1.25;
+      direction: ltr;
+    }
+
+    .status-box {
+      text-align: center;
+      padding: 28px 14px;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+    .retry-btn {
+      margin-top: 10px;
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .bottom-nav {
+      height: 58px;
+      background: #0c172a;
+      border-top: 1px solid rgba(56, 189, 248, 0.2);
+      display: flex;
+      flex-shrink: 0;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      background: transparent;
+      border: none;
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .nav-btn svg { width: 21px; height: 21px; fill: currentColor; }
+    .nav-btn.active { color: #38bdf8; }
+  </style>
 </head>
 <body>
 
-    <div id="mainApp">
-        <div class="top-header">
-            <div class="header-left-tools">
-                <div class="decor-badge">
-                    <img src="https://i.ibb.co/nN60bp7g/logo.png" alt="Logo">
-                    <span>GOOALLIVE</span>
-                </div>
-                <button class="refresh-btn" id="btnRefresh" onclick="manualRefresh()" title="تحديث القائمة">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-                </button>
-            </div>
-            <div class="current-cat-title" id="currentCatTitle">AR | ALWAN SPORTS</div>
-        </div>
+  <div id="mainApp">
+    <div class="top-header">
+      <div class="header-actions">
+        <button type="button" class="header-icon-btn" id="btnBackSections" style="display:none;" onclick="showSectionsHome()" title="الأقسام">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+      </div>
 
-        <div class="categories-scroll" id="categoriesList"></div>
+      <div class="brand-box">
+        <img src="https://i.ibb.co/nN60bp7g/logo.png" alt="GOOALLIVE">
+        <span class="brand-title" id="headerTitleText">GOOALLIVE</span>
+      </div>
 
-        <div class="channels-grid-container" id="gridScrollContainer">
-            <div class="channels-grid" id="channelsGrid"></div>
-        </div>
-
-        <div class="bottom-nav">
-            <a class="nav-btn active" href="index.html">
-                <svg viewBox="0 0 24 24"><path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 14H3V8h18v12zM9 10v8l7-4z"/></svg>
-                القنوات
-            </a>
-            <a class="nav-btn" href="Matchs.html">
-                <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-                مباريات اليوم
-            </a>
-        </div>
+      <div class="header-actions">
+        <button type="button" class="header-icon-btn" id="btnRefresh" onclick="manualRefresh()" title="تحديث">
+          <svg id="refreshIcon" viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        </button>
+      </div>
     </div>
 
-    <script>
-        const CATEGORY_DATA = {
-          "القسم": "AR | ALWAN SPORTS",
-          "السيرفر": "http://hamza22.com:80",
-          "عدد القنوات": 28,
-          "القنوات": [
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339208.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339208.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339208.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339208.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339208.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339208.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339208.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339208.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339208.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339208.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339208.m3u8",
-              "القناة": "##### AR - ALWAN SPORTS #####",
-              "رمز القناة": "1339208",
-              "الصورة": "https://go4.pw/ARABE/alwan1.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339210.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339210.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339210.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339210.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339210.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339210.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339210.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339210.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339210.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339210.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339210.m3u8",
-              "القناة": "AR - ALWAN WWE 4K",
-              "رمز القناة": "1339210",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339211.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339211.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339211.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339211.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339211.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339211.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339211.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339211.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339211.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339211.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339211.m3u8",
-              "القناة": "AR - ALWAN F1 4K",
-              "رمز القناة": "1339211",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1322608.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1322608.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1322608.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1322608.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1322608.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1322608.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1322608.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1322608.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1322608.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1322608.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1322608.m3u8",
-              "القناة": "AR - ALWAN F1 4K¹",
-              "رمز القناة": "1322608",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339212.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339212.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339212.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339212.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339212.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339212.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339212.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339212.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339212.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339212.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339212.m3u8",
-              "القناة": "AR - ALWAN UFC 4K",
-              "رمز القناة": "1339212",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339213.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339213.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339213.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339213.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339213.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339213.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339213.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339213.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339213.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339213.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339213.m3u8",
-              "القناة": "AR - ALWAN SPORT 1 4K",
-              "رمز القناة": "1339213",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1322607.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1322607.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1322607.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1322607.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1322607.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1322607.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1322607.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1322607.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1322607.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1322607.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1322607.m3u8",
-              "القناة": "AR - ALWAN SPORT 1 4K¹",
-              "رمز القناة": "1322607",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339223.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339223.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339223.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339223.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339223.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339223.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339223.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339223.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339223.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339223.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339223.m3u8",
-              "القناة": "AR - ALWAN SPORT 1 HD",
-              "رمز القناة": "1339223",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339229.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339229.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339229.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339229.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339229.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339229.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339229.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339229.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339229.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339229.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339229.m3u8",
-              "القناة": "AR - ALWAN SPORT 1 SD",
-              "رمز القناة": "1339229",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339214.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339214.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339214.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339214.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339214.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339214.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339214.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339214.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339214.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339214.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339214.m3u8",
-              "القناة": "AR - ALWAN SPORT 2 4K",
-              "رمز القناة": "1339214",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339224.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339224.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339224.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339224.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339224.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339224.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339224.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339224.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339224.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339224.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339224.m3u8",
-              "القناة": "AR - ALWAN SPORT 2 HD",
-              "رمز القناة": "1339224",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339230.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339230.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339230.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339230.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339230.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339230.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339230.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339230.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339230.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339230.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339230.m3u8",
-              "القناة": "AR - ALWAN SPORT 2 SD",
-              "رمز القناة": "1339230",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339215.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339215.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339215.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339215.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339215.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339215.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339215.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339215.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339215.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339215.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339215.m3u8",
-              "القناة": "AR - ALWAN SPORT 3 4K",
-              "رمز القناة": "1339215",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339225.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339225.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339225.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339225.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339225.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339225.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339225.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339225.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339225.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339225.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339225.m3u8",
-              "القناة": "AR - ALWAN SPORT 3 HD",
-              "رمز القناة": "1339225",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339231.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339231.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339231.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339231.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339231.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339231.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339231.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339231.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339231.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339231.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339231.m3u8",
-              "القناة": "AR - ALWAN SPORT 3 SD",
-              "رمز القناة": "1339231",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339216.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339216.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339216.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339216.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339216.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339216.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339216.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339216.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339216.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339216.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339216.m3u8",
-              "القناة": "AR - ALWAN SPORT 4 4K",
-              "رمز القناة": "1339216",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339226.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339226.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339226.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339226.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339226.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339226.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339226.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339226.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339226.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339226.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339226.m3u8",
-              "القناة": "AR - ALWAN SPORT 4 HD",
-              "رمز القناة": "1339226",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339232.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339232.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339232.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339232.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339232.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339232.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339232.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339232.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339232.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339232.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339232.m3u8",
-              "القناة": "AR - ALWAN SPORT 4 SD",
-              "رمز القناة": "1339232",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339217.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339217.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339217.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339217.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339217.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339217.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339217.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339217.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339217.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339217.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339217.m3u8",
-              "القناة": "AR - ALWAN SPORT 5 4K",
-              "رمز القناة": "1339217",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339227.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339227.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339227.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339227.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339227.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339227.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339227.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339227.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339227.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339227.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339227.m3u8",
-              "القناة": "AR - ALWAN SPORT 5 HD",
-              "رمز القناة": "1339227",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339233.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339233.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339233.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339233.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339233.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339233.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339233.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339233.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339233.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339233.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339233.m3u8",
-              "القناة": "AR - ALWAN SPORT 5 SD",
-              "رمز القناة": "1339233",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339218.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339218.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339218.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339218.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339218.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339218.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339218.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339218.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339218.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339218.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339218.m3u8",
-              "القناة": "AR - ALWAN SPORT 6 4K",
-              "رمز القناة": "1339218",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339228.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339228.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339228.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339228.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339228.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339228.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339228.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339228.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339228.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339228.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339228.m3u8",
-              "القناة": "AR - ALWAN SPORT 6 HD",
-              "رمز القناة": "1339228",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339234.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339234.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339234.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339234.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339234.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339234.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339234.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339234.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339234.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339234.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339234.m3u8",
-              "القناة": "AR - ALWAN SPORT 6 SD",
-              "رمز القناة": "1339234",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339219.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339219.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339219.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339219.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339219.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339219.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339219.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339219.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339219.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339219.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339219.m3u8",
-              "القناة": "AR - ALWAN SPORT 7 4K",
-              "رمز القناة": "1339219",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339220.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339220.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339220.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339220.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339220.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339220.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339220.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339220.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339220.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339220.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339220.m3u8",
-              "القناة": "AR - ALWAN SPORT 8 4K",
-              "رمز القناة": "1339220",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339221.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339221.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339221.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339221.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339221.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339221.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339221.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339221.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339221.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339221.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339221.m3u8",
-              "القناة": "AR - ALWAN SPORT 9 4K",
-              "رمز القناة": "1339221",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            },
-            {
-              "1": "http://hamza22.com:80/live/LIETNANTLO/W55R699/1339222.m3u8",
-              "2": "http://hamza22.com:80/live/56C54373A613/64A8D46FCD6E/1339222.m3u8",
-              "3": "http://hamza22.com:80/live/11D257756C38/0A805BD434EA/1339222.m3u8",
-              "4": "http://hamza22.com:80/live/6XT5FHH/LD9PGT0/1339222.m3u8",
-              "5": "http://hamza22.com:80/live/600514zaki/513B65B/1339222.m3u8",
-              "6": "http://hamza22.com:80/live/Mustaphasoussi/M1JKJ3Q/1339222.m3u8",
-              "7": "http://hamza22.com:80/live/408976378109471/1291973424/1339222.m3u8",
-              "8": "http://hamza22.com:80/live/Y2233RU/UYC2HXA/1339222.m3u8",
-              "9": "http://hamza22.com:80/live/956225372734638/2409705563/1339222.m3u8",
-              "10": "http://hamza22.com:80/live/Wylma10/VB44LMA/1339222.m3u8",
-              "11": "http://hamza22.com:80/live/SJ1DAD7/SMYV33B/1339222.m3u8",
-              "القناة": "AR - ALWAN SPORT 10 4K",
-              "رمز القناة": "1339222",
-              "الصورة": "https://go4.pw/ARABE/alwan.png"
-            }
-          ]
-        };
+    <div class="content-scroll" id="scrollArea">
+      <div class="sections-stack" id="sectionsHomeView">
+        <div class="status-box">جاري تحميل القنوات...</div>
+      </div>
 
-        let isNavigatingToPlayer = false;
+      <div class="channels-view" id="channelsView">
+        <div class="channels-grid" id="channelsGrid"></div>
+      </div>
+    </div>
 
-        function ensureFullscreenOnce() {
-            try {
-                if (window.Android && typeof window.Android.hideSystemUI === "function") {
-                    window.Android.hideSystemUI();
-                }
-                const isFull = Boolean(
-                    document.fullscreenElement ||
-                    document.webkitFullscreenElement ||
-                    document.mozFullScreenElement ||
-                    document.msFullscreenElement
-                );
-                if (!isFull) {
-                    const el = document.documentElement;
-                    if (el.requestFullscreen) {
-                        el.requestFullscreen({ navigationUI: "hide" }).catch(function () {});
-                    } else if (el.webkitRequestFullscreen) {
-                        el.webkitRequestFullscreen();
-                    }
-                }
-            } catch (e) {}
+    <div class="bottom-nav">
+      <a class="nav-btn active" href="index.html" onclick="if(document.getElementById('channelsView').classList.contains('active')){event.preventDefault();showSectionsHome();}">
+        <svg viewBox="0 0 24 24"><path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 14H3V8h18v12zM9 10v8l7-4z"/></svg>
+        القنوات
+      </a>
+      <a class="nav-btn" href="Matchs.html">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+        مباريات اليوم
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const CHANNELS_URL = "https://raw.githubusercontent.com/randserver907-eng/gooallive/refs/heads/main/channels.json";
+    const CACHE_STORAGE_KEY = "gooallive_remote_channels_cache_v1";
+    const CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 ساعة
+
+    const DEFAULT_SECTIONS = [
+      { key: "alwan_main", group: "ALWAN SPORTS", title: "ALWAN SPORTS", mode: "grouped", source: "alwan", quality: "HD" },
+      { key: "alwan_4K",   group: "ALWAN SPORTS", title: "ALWAN SPORTS (4K)", mode: "filtered", source: "alwan", quality: "4K" },
+      { key: "alwan_HD",   group: "ALWAN SPORTS", title: "ALWAN SPORTS (HD)", mode: "filtered", source: "alwan", quality: "HD" },
+      { key: "alwan_SD",   group: "ALWAN SPORTS", title: "ALWAN SPORTS (SD)", mode: "filtered", source: "alwan", quality: "SD" },
+      { key: "bein_main",  group: "BEIN SPORTS",  title: "BEIN SPORTS", mode: "grouped", source: "bein", quality: "HD" },
+      { key: "bein_4K",    group: "BEIN SPORTS",  title: "BEIN SPORTS (4K)", mode: "filtered", source: "bein", quality: "4K" },
+      { key: "bein_FHD",   group: "BEIN SPORTS",  title: "BEIN SPORTS (FHD)", mode: "filtered", source: "bein", quality: "FHD" },
+      { key: "bein_HD",    group: "BEIN SPORTS",  title: "BEIN SPORTS (HD)", mode: "filtered", source: "bein", quality: "HD" },
+      { key: "bein_SD",    group: "BEIN SPORTS",  title: "BEIN SPORTS (SD)", mode: "filtered", source: "bein", quality: "SD" }
+    ];
+
+    const DEFAULT_CREDENTIALS = [
+      { index: 1,  user: "LIETNANTLO", pass: "W55R699" },
+      { index: 2,  user: "56C54373A613", pass: "64A8D46FCD6E" },
+      { index: 3,  user: "11D257756C38", pass: "0A805BD434EA" },
+      { index: 4,  user: "6XT5FHH", pass: "LD9PGT0" },
+      { index: 5,  user: "600514zaki", pass: "513B65B" },
+      { index: 6,  user: "Mustaphasoussi", pass: "M1JKJ3Q" },
+      { index: 7,  user: "408976378109471", pass: "1291973424" },
+      { index: 8,  user: "Y2233RU", pass: "UYC2HXA" },
+      { index: 9,  user: "956225372734638", pass: "2409705563" },
+      { index: 10, user: "Wylma10", pass: "VB44LMA" },
+      { index: 11, user: "SJ1DAD7", pass: "SMYV33B" }
+    ];
+
+    const DEFAULT_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 44"><rect width="64" height="44" rx="6" fill="%23132238"></rect><polygon points="26,13 43,22 26,31" fill="%2338bdf8"></polygon></svg>`;
+
+    const sectionsHomeView = document.getElementById("sectionsHomeView");
+    const channelsView = document.getElementById("channelsView");
+    const channelsGrid = document.getElementById("channelsGrid");
+    const headerTitleText = document.getElementById("headerTitleText");
+    const btnBackSections = document.getElementById("btnBackSections");
+    const refreshIcon = document.getElementById("refreshIcon");
+
+    let sectionsConfig = [...DEFAULT_SECTIONS];
+    let alwanChannels = [];
+    let beinChannels = [];
+    let visibleChannels = [];
+    let activeSectionKey = null;
+    let isNavigating = false;
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function detectQuality(name) {
+      const u = String(name || "").toUpperCase();
+      if (/\b4K\b|4K¹/.test(u)) return "4K";
+      if (/\bFHD\b/.test(u)) return "FHD";
+      if (/\bSD\b/.test(u)) return "SD";
+      if (/\bHD\b/.test(u)) return "HD";
+      return "BASE";
+    }
+
+    function stripQualityTag(name) {
+      return String(name || "")
+        .replace(/^AR\s*-\s*/i, "")
+        .replace(/\b4K¹\b|\b4K\b|\bFHD\b|\bHD\b|\bSD\b/gi, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    }
+
+    function normalizeServers(ch, host, creds) {
+      if (Array.isArray(ch.servers) && ch.servers.length) {
+        return ch.servers
+          .filter(s => s && s.url)
+          .map((s, i) => ({ index: s.index || (i + 1), url: String(s.url).trim() }));
+      }
+
+      const numbered = [];
+      for (let i = 1; i <= 11; i++) {
+        if (ch[String(i)] && String(ch[String(i)]).trim()) {
+          numbered.push({ index: i, url: String(ch[String(i)]).trim() });
+        }
+      }
+      if (numbered.length) return numbered;
+
+      const streamId = String(ch.stream_id || ch.id || "").trim();
+      const cleanHost = String(host || "http://hamza22.com:80").replace(/\/+$/, "");
+
+      if (ch.url && /^(https?:\/\/[^/]+)\/live\/[^/]+\/[^/]+\/([^/?#]+)(\?.*)?$/i.test(String(ch.url).trim())) {
+        const m = String(ch.url).trim().match(/^(https?:\/\/[^/]+)\/live\/[^/]+\/[^/]+\/([^/?#]+)(\?.*)?$/i);
+        return (creds || []).map(c => ({
+          index: c.index,
+          url: `${m[1]}/live/${c.user}/${c.pass}/${m[2]}${m[3] || ""}`
+        }));
+      }
+
+      if (streamId) {
+        return (creds || []).map(c => ({
+          index: c.index,
+          url: `${cleanHost}/live/${c.user}/${c.pass}/${streamId}.m3u8`
+        }));
+      }
+
+      return ch.url ? [{ index: 1, url: String(ch.url).trim() }] : [];
+    }
+
+    function normalizeChannelList(rawArr, host, creds) {
+      const list = [];
+      (rawArr || []).forEach((item, idx) => {
+        if (!item) return;
+        const rawName = String(item.name || item["القناة"] || "").trim();
+        if (!rawName || rawName.startsWith("#####")) return;
+
+        const servers = normalizeServers(item, host, creds);
+        if (!servers.length) return;
+
+        const quality = String(item.quality || detectQuality(rawName)).toUpperCase();
+        const baseKey = String(item.baseKey || stripQualityTag(rawName) || item.id || (idx + 1)).trim();
+        const rawIcon = String(item.icon || item.logo || item["الصورة"] || "").trim();
+
+        list.push({
+          id: String(item.id || item.stream_id || item["رمز القناة"] || (idx + 1)),
+          name: rawName,
+          baseKey,
+          quality,
+          icon: rawIcon ? encodeURI(rawIcon) : DEFAULT_SVG,
+          servers
+        });
+      });
+      return list;
+    }
+
+    function applyRemotePayload(payload) {
+      const creds = Array.isArray(payload.servers_credentials) && payload.servers_credentials.length
+        ? payload.servers_credentials
+        : DEFAULT_CREDENTIALS;
+      const host = payload.default_host || payload["السيرفر"] || "http://hamza22.com:80";
+
+      sectionsConfig = Array.isArray(payload.sections) && payload.sections.length
+        ? payload.sections
+        : [...DEFAULT_SECTIONS];
+
+      if (Array.isArray(payload.alwan) || Array.isArray(payload.bein)) {
+        alwanChannels = normalizeChannelList(payload.alwan || [], host, creds);
+        beinChannels = normalizeChannelList(payload.bein || [], host, creds);
+      } else if (Array.isArray(payload["القنوات"])) {
+        const all = normalizeChannelList(payload["القنوات"], host, creds);
+        beinChannels = all.filter(c => /BEIN/i.test(c.name));
+        alwanChannels = all.filter(c => !/BEIN/i.test(c.name));
+      } else if (Array.isArray(payload.channels)) {
+        const all = normalizeChannelList(payload.channels, host, creds);
+        beinChannels = all.filter(c => /BEIN/i.test(c.name));
+        alwanChannels = all.filter(c => !/BEIN/i.test(c.name));
+      }
+
+      renderSectionsHome();
+      if (activeSectionKey) {
+        const sec = sectionsConfig.find(s => s.key === activeSectionKey);
+        openSection(activeSectionKey, sec ? sec.title : headerTitleText.textContent);
+      }
+    }
+
+    function readCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_STORAGE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeCache(data) {
+      try {
+        localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify({
+          savedAt: Date.now(),
+          data
+        }));
+      } catch (e) {}
+    }
+
+    async function fetchRemoteChannels(forceRefresh = false) {
+      const now = Date.now();
+      const cached = readCache();
+
+      if (!forceRefresh && cached && cached.data && (now - cached.savedAt < CACHE_TTL_MS)) {
+        applyRemotePayload(cached.data);
+        return;
+      }
+
+      if (!cached || !cached.data) {
+        sectionsHomeView.innerHTML = `<div class="status-box">جاري تحميل القنوات من السيرفر...</div>`;
+      }
+
+      refreshIcon.classList.add("spin-anim");
+      try {
+        const sep = CHANNELS_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${CHANNELS_URL}${sep}v=${now}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const jsonData = await res.json();
+        writeCache(jsonData);
+        applyRemotePayload(jsonData);
+      } catch (err) {
+        if (cached && cached.data) {
+          applyRemotePayload(cached.data);
+        } else {
+          sectionsHomeView.innerHTML = `
+            <div class="status-box">
+              تعذر تحميل ملف القنوات حالياً.<br>
+              <button type="button" class="retry-btn" onclick="manualRefresh()">إعادة المحاولة</button>
+            </div>
+          `;
+        }
+      } finally {
+        refreshIcon.classList.remove("spin-anim");
+      }
+    }
+
+    function renderSectionsHome() {
+      activeSectionKey = null;
+      channelsView.classList.remove("active");
+      sectionsHomeView.style.display = "flex";
+      btnBackSections.style.display = "none";
+      headerTitleText.textContent = "GOOALLIVE";
+
+      sectionsHomeView.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      let lastGroup = null;
+
+      sectionsConfig.forEach(sec => {
+        if (sec.group && sec.group !== lastGroup) {
+          lastGroup = sec.group;
+          const lbl = document.createElement("div");
+          lbl.className = "section-group-label";
+          lbl.textContent = sec.group;
+          frag.appendChild(lbl);
         }
 
-        window.addEventListener("load", ensureFullscreenOnce, { once: true });
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "section-card-btn";
+        btn.textContent = sec.title;
+        btn.addEventListener("click", () => openSection(sec.key, sec.title));
+        frag.appendChild(btn);
+      });
 
-        const categoriesList = document.getElementById('categoriesList');
-        const channelsGrid = document.getElementById('channelsGrid');
-        const currentCatTitle = document.getElementById('currentCatTitle');
-        const btnRefresh = document.getElementById('btnRefresh');
+      sectionsHomeView.appendChild(frag);
+    }
 
-        const DEFAULT_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 44"><rect width="64" height="44" rx="6" fill="%23172942"></rect><polygon points="26,13 43,22 26,31" fill="%2338bdf8"></polygon></svg>`;
+    function showSectionsHome() {
+      renderSectionsHome();
+      document.getElementById("scrollArea").scrollTop = 0;
+    }
 
-        let allChannels = [];
-        let filteredChannels = [];
-        let activeFilter = 'all';
+    function buildQualityVariantsForChannel(sourcePool, ch) {
+      const matches = sourcePool.filter(c => c.baseKey === ch.baseKey || c.id === ch.id);
+      const hdItem =
+        matches.find(m => m.quality === "HD") ||
+        matches.find(m => m.quality === "FHD") ||
+        matches.find(m => m.quality === "4K") ||
+        matches.find(m => m.quality === "BASE") ||
+        ch;
+      const sdItem = matches.find(m => m.quality === "SD") || hdItem;
+      return { "HD": hdItem, "SD": sdItem, "Low": sdItem };
+    }
 
-        function escapeHtml(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
+    function buildMainGroupedList(sourcePool) {
+      const seenKeys = new Set();
+      const list = [];
 
-        function parseEmbeddedChannels() {
-            const rawList = Array.isArray(CATEGORY_DATA.القنوات) ? CATEGORY_DATA.القنوات : [];
-            const list = [];
+      sourcePool.forEach(ch => {
+        if (seenKeys.has(ch.baseKey)) return;
+        seenKeys.add(ch.baseKey);
 
-            rawList.forEach((item, idx) => {
-                if (!item || !item["القناة"]) return;
-                const servers = [];
-                for (let i = 1; i <= 11; i++) {
-                    const key = String(i);
-                    if (item[key] && String(item[key]).trim()) {
-                        servers.push({ index: i, url: String(item[key]).trim() });
-                    }
-                }
-                if (servers.length === 0) return;
+        const variants = buildQualityVariantsForChannel(sourcePool, ch);
+        const hdSource = variants["HD"] || ch;
 
-                const iconUrl = (item["الصورة"] && String(item["الصورة"]).trim())
-                    ? String(item["الصورة"]).trim()
-                    : DEFAULT_SVG;
+        list.push({
+          id: hdSource.id,
+          name: hdSource.name,
+          icon: ch.icon,
+          servers: hdSource.servers,
+          quality: hdSource.quality || "HD",
+          isMainAlwanSection: true,
+          variants
+        });
+      });
 
-                list.push({
-                    id: String(item["رمز القناة"] || (idx + 1)),
-                    name: String(item["القناة"]).trim(),
-                    icon: iconUrl,
-                    servers
-                });
-            });
+      return list;
+    }
 
-            return list;
-        }
+    function openSection(sectionKey, titleLabel) {
+      activeSectionKey = sectionKey;
+      headerTitleText.textContent = titleLabel;
+      btnBackSections.style.display = "flex";
+      sectionsHomeView.style.display = "none";
+      channelsView.classList.add("active");
 
-        function renderFilterTabs() {
-            const tabs = [
-                { key: 'all', label: `الكل (${allChannels.length})` },
-                { key: '4k', label: '4K' },
-                { key: 'hd', label: 'HD' },
-                { key: 'sd', label: 'SD' }
-            ];
+      const sec = sectionsConfig.find(s => s.key === sectionKey);
+      const sourcePool = (sec && sec.source === "bein") || sectionKey.startsWith("bein_")
+        ? beinChannels
+        : alwanChannels;
 
-            categoriesList.innerHTML = '';
-            tabs.forEach(t => {
-                const div = document.createElement('div');
-                div.className = 'category-item' + (activeFilter === t.key ? ' active' : '');
-                div.textContent = t.label;
-                div.onclick = () => applyFilter(t.key);
-                categoriesList.appendChild(div);
-            });
-        }
+      if ((sec && sec.mode === "grouped") || sectionKey.endsWith("_main")) {
+        visibleChannels = buildMainGroupedList(sourcePool);
+      } else {
+        const q = (sec && sec.quality) ? sec.quality : sectionKey.split("_")[1];
+        visibleChannels = sourcePool
+          .filter(ch => ch.quality === q)
+          .map(ch => ({ ...ch, quality: q, isMainAlwanSection: false, variants: null }));
+      }
 
-        function applyFilter(filterKey) {
-            activeFilter = filterKey;
-            renderFilterTabs();
+      renderChannelsGrid();
+    }
 
-            if (filterKey === 'all') {
-                filteredChannels = allChannels;
-                currentCatTitle.textContent = CATEGORY_DATA["القسم"] || 'الكل';
-            } else {
-                const upper = filterKey.toUpperCase();
-                filteredChannels = allChannels.filter(ch => ch.name.toUpperCase().includes(upper));
-                currentCatTitle.textContent = `${CATEGORY_DATA["القسم"]} - ${upper}`;
-            }
+    function saveChannelForPlayer(ch, indexInList) {
+      const compactList = visibleChannels.map(item => ({
+        id: item.id,
+        name: item.name,
+        icon: item.icon,
+        servers: item.servers,
+        quality: item.quality,
+        isMainAlwanSection: Boolean(item.isMainAlwanSection),
+        variants: item.variants ? {
+          "HD": item.variants["HD"] ? { name: item.variants["HD"].name, servers: item.variants["HD"].servers } : null,
+          "SD": item.variants["SD"] ? { name: item.variants["SD"].name, servers: item.variants["SD"].servers } : null,
+          "Low": item.variants["Low"] ? { name: item.variants["Low"].name, servers: item.variants["Low"].servers } : null
+        } : null
+      }));
 
-            renderChannelsGrid();
-        }
+      try {
+        const firstUrl = ch.servers[0] ? ch.servers[0].url : "";
+        localStorage.setItem("gooallive_channel_servers", JSON.stringify(ch.servers));
+        localStorage.setItem("gooallive_last_stream_url", firstUrl);
+        localStorage.setItem("gooallive_last_channel_name", ch.name);
+        localStorage.setItem("gooallive_last_channel_id", ch.id);
+        localStorage.setItem("gooallive_last_channel_icon", ch.icon || DEFAULT_SVG);
+        localStorage.setItem("gooallive_last_server_label", "1");
+        localStorage.setItem("gooallive_selected_quality", ch.quality || "HD");
+        localStorage.setItem("gooallive_is_alwan_main", ch.isMainAlwanSection ? "1" : "0");
+        localStorage.setItem("gooallive_playlist_channels", JSON.stringify(compactList));
+        localStorage.setItem("gooallive_playlist_index", String(indexInList));
+      } catch (e) {}
+    }
 
-        function saveSelectedChannel(ch, tileEl) {
-            if (tileEl) {
-                document.querySelectorAll('.channel-tile.selected').forEach(t => t.classList.remove('selected'));
-                tileEl.classList.add('selected');
-            }
-            try {
-                const firstUrl = ch.servers[0] ? ch.servers[0].url : '';
-                localStorage.setItem('gooallive_channel_servers', JSON.stringify(ch.servers));
-                localStorage.setItem('gooallive_last_stream_url', firstUrl);
-                localStorage.setItem('gooallive_last_channel_name', ch.name);
-                localStorage.setItem('gooallive_last_channel_id', ch.id);
-                localStorage.setItem('gooallive_last_channel_icon', ch.icon || DEFAULT_SVG);
-                localStorage.setItem('gooallive_last_server_label', 'سيرفر 1');
-            } catch (e) {}
-        }
+    function openInPlayer(ch, indexInList, event) {
+      if (event) event.preventDefault();
+      if (isNavigating) return;
+      isNavigating = true;
+      saveChannelForPlayer(ch, indexInList);
+      window.location.assign("player.html");
+    }
 
-        function navigateToChannel(ch, tile, event) {
-            if (event) event.preventDefault();
-            if (isNavigatingToPlayer) return;
-            isNavigatingToPlayer = true;
-            saveSelectedChannel(ch, tile);
-            window.location.assign('player.html');
-        }
+    function renderChannelsGrid() {
+      channelsGrid.innerHTML = "";
+      document.getElementById("scrollArea").scrollTop = 0;
 
-        function renderChannelsGrid() {
-            channelsGrid.innerHTML = '';
-            document.getElementById('gridScrollContainer').scrollTop = 0;
+      if (!visibleChannels.length) {
+        channelsGrid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding:30px; color:#cbd5e1; font-weight:700;">لا توجد قنوات في هذا القسم حالياً.</div>`;
+        return;
+      }
 
-            if (filteredChannels.length === 0) {
-                channelsGrid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding:30px; color:#94a3b8;">لا توجد قنوات مطابقة.</div>`;
-                return;
-            }
+      const frag = document.createDocumentFragment();
+      visibleChannels.forEach((ch, idx) => {
+        const tile = document.createElement("a");
+        tile.className = "channel-tile";
+        tile.href = "player.html";
+        tile.innerHTML = `
+          <img src="${escapeHtml(ch.icon)}" alt="${escapeHtml(ch.name)}" loading="lazy" onerror="this.onerror=null;this.src='${DEFAULT_SVG}';">
+          <div class="channel-tile-name">${escapeHtml(ch.name)}</div>
+        `;
+        tile.addEventListener("click", (e) => openInPlayer(ch, idx, e));
+        frag.appendChild(tile);
+      });
 
-            const frag = document.createDocumentFragment();
-            filteredChannels.forEach(ch => {
-                const tile = document.createElement('a');
-                tile.className = 'channel-tile';
-                tile.href = 'player.html';
-                tile.innerHTML = `
-                    <img src="${escapeHtml(ch.icon)}" alt="${escapeHtml(ch.name)}" loading="lazy" onerror="this.onerror=null;this.src='${DEFAULT_SVG}';">
-                    <div class="channel-tile-name">${escapeHtml(ch.name)}</div>
-                `;
-                tile.addEventListener('click', (e) => navigateToChannel(ch, tile, e));
-                frag.appendChild(tile);
-            });
+      channelsGrid.appendChild(frag);
+    }
 
-            channelsGrid.appendChild(frag);
-        }
+    function manualRefresh() {
+      fetchRemoteChannels(true);
+    }
 
-        function manualRefresh() {
-            btnRefresh.classList.add('spinning');
-            allChannels = parseEmbeddedChannels();
-            applyFilter(activeFilter);
-            setTimeout(() => btnRefresh.classList.remove('spinning'), 350);
-        }
-
-        allChannels = parseEmbeddedChannels();
-        applyFilter('all');
-    </script>
+    fetchRemoteChannels(false);
+  </script>
 </body>
 </html>

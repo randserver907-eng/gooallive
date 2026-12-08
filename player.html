@@ -8,7 +8,6 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>GOOALLIVE PLAYER</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body { width: 100%; height: 100%; background: #000; overflow: hidden; position: fixed; inset: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
@@ -18,40 +17,314 @@
     #frame { position: relative; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center; }
     video { width: 100% !important; height: 100% !important; object-fit: fill; display: block; border: 0; pointer-events: none; }
 
-    #frame.mode-21-9 { width: 100vw; height: 100vh; }
+    #frame.mode-full { width: 100vw; height: 100vh; }
     #frame.mode-16-9 { width: 100vw; aspect-ratio: 16 / 9; height: auto; max-height: 100vh; }
     @media (min-aspect-ratio: 16/9) { #frame.mode-16-9 { height: 100vh; width: calc(100vh * 16 / 9); } }
 
-    #unmuteHintBanner {
+    #centerSpinner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      margin: -24px 0 0 -24px;
+      border: 4px solid rgba(255, 255, 255, 0.14);
+      border-top-color: #dc2626;
+      border-radius: 50%;
+      z-index: 75;
+      animation: spin 0.75s linear infinite;
+      pointer-events: none;
+      display: none;
+    }
+    #centerSpinner.show { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #rotateOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(0, 0, 0, 0.92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      color: #ffffff;
+      text-align: center;
+      padding: 24px;
+    }
+    #rotateOverlay.show { display: flex; }
+    .rotate-icon-box {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      border: 2px solid rgba(239, 68, 68, 0.8);
+      background: rgba(220, 38, 38, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rotate-icon-box svg {
+      width: 34px;
+      height: 34px;
+      fill: #ef4444;
+    }
+    .rotate-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .rotate-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.75);
+      max-width: 320px;
+      line-height: 1.6;
+    }
+    .rotate-retry-btn {
+      margin-top: 4px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(220, 38, 38, 0.85);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .top-left-quality-pills {
+      position: fixed;
+      top: calc(18px + env(safe-area-inset-top));
+      left: 22px;
+      z-index: 84;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      direction: ltr;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .top-left-quality-pills.enabled { display: flex; }
+    .top-left-quality-pills.show-controls {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .q-pill {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(120, 120, 125, 0.58);
+      border: 2px solid transparent;
+      color: #111111;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .q-pill:active { transform: scale(0.92); }
+    .q-pill.active {
+      border-color: #dc2626;
+      color: #000000;
+      background: rgba(145, 145, 150, 0.72);
+    }
+
+    .top-right-back {
       position: fixed;
       top: calc(14px + env(safe-area-inset-top));
+      right: 16px;
+      z-index: 84;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .top-right-back.show-controls {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .back-btn {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .back-btn svg { width: 19px; height: 19px; fill: #fff; }
+
+    .bottom-hud {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      z-index: 84;
+      padding: 0 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      direction: ltr;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .bottom-hud.show-controls {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .controls-center-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .icon-action-btn {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+    .icon-action-btn:active { transform: scale(0.9); }
+    .icon-action-btn.active { color: #ef4444; }
+    .icon-action-btn svg { width: 22px; height: 22px; fill: currentColor; }
+
+    .seek-10-btn {
+      width: 36px;
+      height: 36px;
+      font-size: 9px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.78);
+    }
+    .seek-10-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+    .seek-10-label {
+      position: absolute;
+      top: 53%;
       left: 50%;
-      transform: translateX(-50%);
-      z-index: 66;
-      background: rgba(15, 23, 42, 0.35);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: rgba(255, 255, 255, 0.85);
-      padding: 6px 14px;
-      border-radius: 999px;
+      transform: translate(-50%, -50%);
+      font-size: 8.5px;
+      font-weight: 800;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .time-label {
+      color: #ffffff;
       font-size: 12px;
       font-weight: 700;
-      white-space: nowrap;
-      opacity: 1;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
+      font-variant-numeric: tabular-nums;
+      min-width: 44px;
+      text-align: center;
     }
-    #unmuteHintBanner.hidden { opacity: 0; }
+
+    .progress-track-wrap {
+      position: relative;
+      flex: 1;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .progress-rail {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      position: relative;
+      overflow: visible;
+    }
+
+    .progress-buffer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.45);
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .progress-fill {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      width: 0%;
+      background: #ef4444;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .progress-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      z-index: 3;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #ef4444;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+    }
+
+    #serverErrorBanner {
+      position: fixed;
+      top: calc(66px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 83;
+      background: rgba(127, 29, 29, 0.85);
+      border: 1px solid rgba(248, 113, 113, 0.75);
+      color: #ffffff;
+      padding: 6px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      display: none;
+      pointer-events: none;
+    }
+    #serverErrorBanner.show { display: block; }
 
     #bottomSwitchToast {
       position: fixed;
-      bottom: calc(18px + env(safe-area-inset-bottom));
+      bottom: calc(84px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
-      z-index: 79;
-      background: rgba(15, 23, 42, 0.25);
+      z-index: 86;
+      background: rgba(15, 23, 42, 0.72);
       border: 1px solid rgba(255, 255, 255, 0.16);
-      color: rgba(255, 255, 255, 0.82);
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      color: #f8fafc;
       padding: 4px 12px;
       border-radius: 999px;
       font-size: 11px;
@@ -63,126 +336,53 @@
     }
     #bottomSwitchToast.show { opacity: 1; }
 
-    #serverErrorBanner {
+    .servers-side-drawer {
       position: fixed;
-      top: calc(48px + env(safe-area-inset-top));
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 80;
-      background: rgba(127, 29, 29, 0.55);
-      border: 1px solid rgba(248, 113, 113, 0.55);
-      color: #ffffff;
-      padding: 8px 16px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 800;
-      white-space: nowrap;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 112px;
+      z-index: 88;
+      background: rgba(15, 23, 42, 0.15);
+      border-left: 1px solid rgba(255, 255, 255, 0.15);
+      padding: calc(14px + env(safe-area-inset-top)) 8px calc(14px + env(safe-area-inset-bottom));
       display: none;
-      pointer-events: none;
-    }
-    #serverErrorBanner.show { display: block; }
-
-    .controls-overlay { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 82; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.2s ease; }
-    .controls-overlay.show-controls { opacity: 1; visibility: visible; }
-
-    .left-controls-group { display: flex; gap: 6px; align-items: center; pointer-events: auto; flex-wrap: wrap; }
-    .ratio-switcher, .custom-controls { display: inline-flex; gap: 6px; background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; padding: 6px; pointer-events: auto; }
-
-    .ratio-btn { background: transparent; color: #cbd5e1; border: none; border-radius: 6px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer; }
-    .ratio-btn.active { background: rgba(2, 132, 199, 0.75); color: #fff; }
-
-    .ctrl-btn {
-      background: transparent;
-      color: #fff;
-      border: none;
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .ctrl-btn:active { transform: scale(0.9); }
-    .ctrl-btn svg { width: 19px; height: 19px; fill: currentColor; }
-    .ctrl-btn.muted-anim { color: #38bdf8; }
-
-    .back-btn {
-      background: rgba(15, 23, 42, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 8px;
-      width: 44px;
-      height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      pointer-events: auto;
-    }
-    .back-btn svg { width: 22px; height: 22px; fill: #fff; }
-
-    #centerBtnOverlay {
-      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.85);
-      width: 84px; height: 84px; background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(255, 255, 255, 0.35);
-      border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 76;
-      opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
-      cursor: pointer;
-    }
-    #centerBtnOverlay.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
-    #centerBtnOverlay svg { width: 42px; height: 42px; fill: #fff; }
-
-    .servers-bottom-bar {
-      position: fixed;
-      left: 50%;
-      bottom: calc(10px + env(safe-area-inset-bottom));
-      transform: translateX(-50%);
-      z-index: 78;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 8px;
-      border-radius: 12px;
-      background: rgba(15, 23, 42, 0.38);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      max-width: calc(100vw - 16px);
-      overflow-x: auto;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
+      gap: 6px;
+      overflow-y: auto;
       direction: ltr;
     }
-    .servers-bottom-bar::-webkit-scrollbar { display: none; }
-    .servers-bottom-bar.show {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
+    .servers-side-drawer.open { display: flex; }
+    .drawer-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+      margin-bottom: 2px;
     }
-    .server-num-btn {
-      min-width: 30px;
-      height: 30px;
-      padding: 0 7px;
+    .side-srv-btn {
+      width: 100%;
+      height: 28px;
       border-radius: 7px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(15, 23, 42, 0.35);
-      color: #e2e8f0;
-      font-size: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.2);
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+      font-size: 11px;
       font-weight: 800;
       cursor: pointer;
-      flex-shrink: 0;
     }
-    .server-num-btn:active { transform: scale(0.92); }
-    .server-num-btn.active {
-      background: rgba(2, 132, 199, 0.72);
-      border-color: rgba(103, 232, 249, 0.7);
-      color: #ffffff;
+    .side-srv-btn.active {
+      background: rgba(220, 38, 38, 0.65);
+      border-color: rgba(252, 165, 165, 0.85);
     }
 
     .logo-dock {
-      position: fixed;
-      bottom: calc(14px + env(safe-area-inset-bottom));
-      left: calc(14px + env(safe-area-inset-left));
-      height: 36px;
+      position: absolute;
+      bottom: 24px;
+      left: 14px;
+      height: 34px;
       display: inline-flex;
       align-items: center;
       z-index: 42;
@@ -191,8 +391,8 @@
     }
 
     .screen-overlay-img {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       object-fit: contain;
       opacity: 0.65;
       flex-shrink: 0;
@@ -202,7 +402,7 @@
 
     .logo-rail-mask {
       overflow: hidden;
-      height: 36px;
+      height: 34px;
       display: inline-flex;
       align-items: center;
       position: relative;
@@ -233,107 +433,330 @@
 </head>
 <body>
 
-  <div id="unmuteHintBanner">اضغط على زر الصوت للتشغيل</div>
+  <div id="centerSpinner"></div>
+  <div id="serverErrorBanner">فشل سيرفر جرب سيرفر اخر</div>
   <div id="bottomSwitchToast"></div>
-  <div id="serverErrorBanner">تعذر تشغيل السيرفرات، جرب سيرفر آخر من الأسفل</div>
 
-  <div id="stage">
-    <div id="frame" class="mode-21-9">
-      <video id="video" autoplay muted playsinline webkit-playsinline x5-playsinline></video>
+  <div id="rotateOverlay">
+    <div class="rotate-icon-box">
+      <svg viewBox="0 0 24 24"><path d="M16.48 2.52c3.27 1.55 5.61 4.72 5.97 8.48h1.5C23.44 4.84 18.29 0 12 0l-.66.03 3.81 3.81 1.33-1.32zm-6.25-.77c-.59-.59-1.54-.59-2.12 0L1.75 8.11c-.59.59-.59 1.54 0 2.12l12.02 12.02c.59.59 1.54.59 2.12 0l6.36-6.36c.59-.59.59-1.54 0-2.12L10.23 1.75zm4.6 19.44L2.81 9.17l6.36-6.36 12.02 12.02-6.36 6.36zm-7.31.29C4.25 19.94 1.91 16.76 1.55 13H.05C.56 19.16 5.71 24 12 24l.66-.03-3.81-3.81-1.33 1.32z"/></svg>
     </div>
+    <div class="rotate-title">يرجى تدوير الشاشة للوضع الأفقي</div>
+    <div class="rotate-sub">تعذّر تفعيل الدوران التلقائي. قم بتدوير الهاتف أفقياً بينما يستمر المشغل في فحص السيرفرات وتشغيل البث.</div>
+    <button type="button" class="rotate-retry-btn" onclick="enforceAutoLandscapeFullscreen(true)">إعادة محاولة الدوران التلقائي</button>
   </div>
 
-  <div class="logo-dock" id="logoDock">
-    <img id="overlayLogo" src="https://i.ibb.co/nN60bp7g/logo.png" class="screen-overlay-img" alt="Logo" />
-    <div class="logo-rail-mask">
-      <span id="logoTypewriter" class="logo-typewriter-text"></span>
+  <div id="stage">
+    <div id="frame" class="mode-full">
+      <video id="video" autoplay muted playsinline webkit-playsinline x5-playsinline></video>
+
+      <div class="logo-dock" id="logoDock">
+        <img id="overlayLogo" src="https://i.ibb.co/nN60bp7g/logo.png" class="screen-overlay-img" alt="Logo" />
+        <div class="logo-rail-mask">
+          <span id="logoTypewriter" class="logo-typewriter-text"></span>
+        </div>
+      </div>
     </div>
   </div>
 
   <div id="tapLayer"></div>
 
-  <div id="centerBtnOverlay" onclick="handleCenterClick(event)">
-    <svg id="centerIconPlay" style="display: none;" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-    <svg id="centerIconPause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+  <div class="top-left-quality-pills show-controls" id="topLeftQualityPills">
+    <button type="button" class="q-pill active" data-q="HD" onclick="selectQualityPill('HD', event)">HD</button>
+    <button type="button" class="q-pill" data-q="SD" onclick="selectQualityPill('SD', event)">SD</button>
+    <button type="button" class="q-pill" data-q="Low" onclick="selectQualityPill('Low', event)">Low</button>
   </div>
 
-  <div class="controls-overlay show-controls" id="controlsOverlay">
-    <div class="left-controls-group">
-      <button type="button" class="back-btn" id="btnBack" onclick="goBack(event)" ontouchstart="goBack(event)">
-        <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+  <div class="top-right-back show-controls" id="topRightBack">
+    <button type="button" class="back-btn" onclick="goBack(event)" ontouchstart="goBack(event)" title="رجوع">
+      <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+    </button>
+  </div>
+
+  <aside class="servers-side-drawer" id="serversSideDrawer" onclick="event.stopPropagation()">
+    <div class="drawer-title">السيرفرات</div>
+    <div id="sideServersList" style="width:100%; display:flex; flex-direction:column; gap:5px;"></div>
+  </aside>
+
+  <div class="bottom-hud show-controls" id="bottomHud">
+    <div class="controls-center-row">
+      <button type="button" class="icon-action-btn seek-10-btn" onclick="seekSeconds(-10, event)" title="ترجيع 10 ثوانٍ">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
+        <span class="seek-10-label">10</span>
       </button>
 
-      <div class="ratio-switcher">
-        <button type="button" class="ratio-btn active" id="btn21x9" onclick="setDisplayMode('21:9')">21:9</button>
-        <button type="button" class="ratio-btn" id="btn16x9" onclick="setDisplayMode('16:9')">16:9</button>
+      <button type="button" class="icon-action-btn" id="btnPlayPause" onclick="togglePlayPause(event)" title="تشغيل / إيقاف">
+        <svg id="svgPause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        <svg id="svgPlay" style="display:none;" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+
+      <button type="button" class="icon-action-btn seek-10-btn" onclick="seekSeconds(10, event)" title="تقديم 10 ثوانٍ">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8m0-5v5h-5"/></svg>
+        <span class="seek-10-label">10</span>
+      </button>
+
+      <button type="button" class="icon-action-btn active" id="btnMute" onclick="toggleMuteState(event)" title="الصوت">
+        <svg id="svgMuted" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+        <svg id="svgUnmuted" style="display:none;" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+      </button>
+
+      <button type="button" class="icon-action-btn" onclick="stepChannel(1, event)" title="تبديل القناة">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+      </button>
+
+      <button type="button" class="icon-action-btn" id="btnServerDrawer" onclick="toggleServerDrawer(event)" title="السيرفرات">
+        <svg viewBox="0 0 24 24"><path d="M20 13H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-6c0-.55-.45-1-1-1zM7 19c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM20 3H4c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h16c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1zM7 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
+      </button>
+
+      <button type="button" class="icon-action-btn" id="btnAspectToggle" onclick="toggleAspectRatioOnly(event)" title="أبعاد البث">
+        <svg id="svgAspectFull" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+        <svg id="svgAspect169" style="display:none;" viewBox="0 0 24 24"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>
+      </button>
+    </div>
+
+    <div class="scrubber-row">
+      <span class="time-label" id="currentTimeLabel">00:00</span>
+      <div class="progress-track-wrap" id="progressTrackWrap">
+        <div class="progress-rail">
+          <div class="progress-buffer" id="progressBuffer"></div>
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-thumb" id="progressThumb"></div>
       </div>
-    </div>
-
-    <div class="custom-controls">
-      <button type="button" class="ctrl-btn muted-anim" id="btnMuteToggle" onclick="toggleMute()" title="الصوت">
-        <svg id="iconSoundMuted" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
-        <svg id="iconSoundActive" style="display: none;" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
-      </button>
+      <span class="time-label" id="durationTimeLabel">LIVE</span>
     </div>
   </div>
-
-  <div class="servers-bottom-bar" id="serversBottomBar"></div>
 
   <script>
-    const SERVER_INTERVAL_MS = 8000;
     const LOGO_BADGE_TEXT = "GOOALLIVE";
     const BADGE_CYCLE_INTERVAL_MS = 22000;
     const PROXY_BASE_URL = "https://green-rice-e724.randserver907.workers.dev";
 
-    function normalizeStreamUrlForHttps(rawUrl) {
-      const clean = (rawUrl || "").trim();
-      if (!clean) return "";
-      if (window.location.protocol === "https:" && /^http:\/\//i.test(clean)) {
-        return `${PROXY_BASE_URL}/?src=${encodeURIComponent(clean)}`;
-      }
-      return clean;
-    }
-
     const frame = document.getElementById("frame");
     const video = document.getElementById("video");
+    const centerSpinner = document.getElementById("centerSpinner");
+    const rotateOverlay = document.getElementById("rotateOverlay");
     const logoTypewriter = document.getElementById("logoTypewriter");
-    const controlsOverlay = document.getElementById("controlsOverlay");
-    const serversBottomBar = document.getElementById("serversBottomBar");
-    const bottomSwitchToast = document.getElementById("bottomSwitchToast");
-    const unmuteHintBanner = document.getElementById("unmuteHintBanner");
+    const topLeftQualityPills = document.getElementById("topLeftQualityPills");
+    const topRightBack = document.getElementById("topRightBack");
+    const bottomHud = document.getElementById("bottomHud");
+    const serversSideDrawer = document.getElementById("serversSideDrawer");
+    const sideServersList = document.getElementById("sideServersList");
     const serverErrorBanner = document.getElementById("serverErrorBanner");
-    const btnMuteToggle = document.getElementById("btnMuteToggle");
-    const iconSoundMuted = document.getElementById("iconSoundMuted");
-    const iconSoundActive = document.getElementById("iconSoundActive");
+    const bottomSwitchToast = document.getElementById("bottomSwitchToast");
     const tapLayer = document.getElementById("tapLayer");
+    const currentTimeLabel = document.getElementById("currentTimeLabel");
+    const durationTimeLabel = document.getElementById("durationTimeLabel");
+    const progressBuffer = document.getElementById("progressBuffer");
+    const progressFill = document.getElementById("progressFill");
+    const progressThumb = document.getElementById("progressThumb");
+    const progressTrackWrap = document.getElementById("progressTrackWrap");
 
-    let hls = null;
-    let tsPlayer = null;
+    let hlsInstance = null;
+    let playlistChannels = [];
+    let currentChannelIdx = 0;
     let channelServers = [];
     let currentServerIdx = 0;
-    let currentRatioMode = "21:9";
+    let failedAttemptsInCycle = 0;
+    let selectedPillQuality = "HD";
+    let isAlwanMainSection = false;
+    let isCompact169Aspect = false;
     let isMuted = true;
-    let isLivePlaying = false;
     let isUserPaused = false;
+    let isScrubbing = false;
     let sessionId = 0;
-    let serverTimer = null;
     let hideTimer = null;
-    let centerHideTimer = null;
     let toastTimer = null;
     let badgeScheduleTimer = null;
     let badgePhaseTimer = null;
     let isBadgeBusy = false;
 
-    function showBottomToast(msg) {
+    function formatClock(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return "00:00";
+      const total = Math.floor(sec);
+      const hrs = Math.floor(total / 3600);
+      const mins = Math.floor((total % 3600) / 60);
+      const rem = total % 60;
+      if (hrs > 0) {
+        return `${hrs}:${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+      }
+      return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+    }
+
+    // حساب الوقت والمدة الحقيقيين (VOD أو HLS Seekable Window / Live)
+    function getRealTimelineMetrics() {
+      const cur = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+
+      if (Number.isFinite(video.duration) && video.duration > 0 && video.duration !== Infinity) {
+        let bufEnd = cur;
+        try {
+          if (video.buffered && video.buffered.length > 0) {
+            bufEnd = video.buffered.end(video.buffered.length - 1);
+          }
+        } catch (e) {}
+        return {
+          isLiveOnly: false,
+          start: 0,
+          current: Math.max(0, cur),
+          duration: video.duration,
+          buffered: Math.max(0, Math.min(video.duration, bufEnd))
+        };
+      }
+
+      if (hlsInstance && hlsInstance.details && Array.isArray(hlsInstance.details.fragments) && hlsInstance.details.fragments.length > 0) {
+        const fragments = hlsInstance.details.fragments;
+        const winStart = Number.isFinite(fragments[0].start) ? fragments[0].start : 0;
+        const lastFrag = fragments[fragments.length - 1];
+        const winEnd = Number.isFinite(lastFrag.start + lastFrag.duration)
+          ? (lastFrag.start + lastFrag.duration)
+          : (hlsInstance.details.totalduration || 0);
+        const span = winEnd - winStart;
+
+        if (span > 15) {
+          let bufEnd = cur;
+          try {
+            if (video.buffered && video.buffered.length > 0) {
+              bufEnd = video.buffered.end(video.buffered.length - 1);
+            }
+          } catch (e) {}
+          return {
+            isLiveOnly: false,
+            start: winStart,
+            current: Math.max(winStart, Math.min(winEnd, cur)),
+            duration: winEnd,
+            buffered: Math.max(winStart, Math.min(winEnd, bufEnd))
+          };
+        }
+      }
+
+      return {
+        isLiveOnly: true,
+        start: 0,
+        current: Math.max(0, cur),
+        duration: 0,
+        buffered: 0
+      };
+    }
+
+    function syncProgressBar() {
+      if (isScrubbing) return;
+      const m = getRealTimelineMetrics();
+
+      currentTimeLabel.textContent = formatClock(m.current);
+
+      if (!m.isLiveOnly && m.duration > m.start) {
+        durationTimeLabel.textContent = formatClock(m.duration);
+        const span = m.duration - m.start;
+        const pct = Math.max(0, Math.min(100, ((m.current - m.start) / span) * 100));
+        const bufPct = Math.max(0, Math.min(100, ((m.buffered - m.start) / span) * 100));
+        progressBuffer.style.width = `${bufPct}%`;
+        progressFill.style.width = `${pct}%`;
+        progressThumb.style.left = `${pct}%`;
+      } else {
+        durationTimeLabel.textContent = "LIVE";
+        progressBuffer.style.width = "100%";
+        progressFill.style.width = "100%";
+        progressThumb.style.left = "100%";
+      }
+    }
+
+    function seekToClientX(clientX, applyNow) {
+      const m = getRealTimelineMetrics();
+      if (m.isLiveOnly || m.duration <= m.start) {
+        if (applyNow) showToast("بث مباشر حي");
+        return;
+      }
+      const rect = progressTrackWrap.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const targetTime = m.start + ratio * (m.duration - m.start);
+      const pct = ratio * 100;
+
+      currentTimeLabel.textContent = formatClock(targetTime);
+      progressFill.style.width = `${pct}%`;
+      progressThumb.style.left = `${pct}%`;
+
+      if (applyNow) {
+        video.currentTime = targetTime;
+        if (hlsInstance && hlsInstance.playingMediaSource) {
+          try { hlsInstance.startLoad(targetTime); } catch (e) {}
+        }
+      }
+    }
+
+    progressTrackWrap.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      const m = getRealTimelineMetrics();
+      if (m.isLiveOnly || m.duration <= m.start) {
+        showToast("بث مباشر حي");
+        showControls();
+        return;
+      }
+      isScrubbing = true;
+      progressTrackWrap.setPointerCapture(e.pointerId);
+      seekToClientX(e.clientX, false);
+      showControls();
+    });
+
+    progressTrackWrap.addEventListener("pointermove", (e) => {
+      if (!isScrubbing) return;
+      e.stopPropagation();
+      seekToClientX(e.clientX, false);
+    });
+
+    progressTrackWrap.addEventListener("pointerup", (e) => {
+      if (!isScrubbing) return;
+      e.stopPropagation();
+      isScrubbing = false;
+      seekToClientX(e.clientX, true);
+      showControls();
+    });
+
+    progressTrackWrap.addEventListener("pointercancel", () => {
+      isScrubbing = false;
+      syncProgressBar();
+    });
+
+    function showToast(msg) {
       bottomSwitchToast.textContent = msg;
       bottomSwitchToast.classList.add("show");
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         bottomSwitchToast.classList.remove("show");
-      }, 2000);
+      }, 1900);
     }
 
-    function applyLandscapeRotation() {
+    function setSpinner(visible) {
+      centerSpinner.classList.toggle("show", Boolean(visible));
+    }
+
+    function showServerFailBanner() {
+      setSpinner(false);
+      serverErrorBanner.classList.add("show");
+    }
+
+    function hideServerFailBanner() {
+      serverErrorBanner.classList.remove("show");
+    }
+
+    function resolveHlsUrl(rawUrl) {
+      const clean = (rawUrl || "").trim();
+      if (!clean) return "";
+      if (window.location.protocol === "https:" && /^http:\/\//i.test(clean)) {
+        const sep = PROXY_BASE_URL.includes("?") ? "&" : "?";
+        return `${PROXY_BASE_URL}${sep}src=${encodeURIComponent(clean)}`;
+      }
+      return clean;
+    }
+
+    function checkOrientationOverlay() {
+      const isPortrait = window.innerHeight > window.innerWidth;
+      rotateOverlay.classList.toggle("show", isPortrait);
+    }
+
+    function enforceAutoLandscapeFullscreen(fromButton = false) {
+      if (fromButton) {
+        showToast("جاري محاولة الدوران الأفقي...");
+      }
       try {
         if (window.Android) {
           if (typeof window.Android.setLandscape === "function") window.Android.setLandscape();
@@ -344,81 +767,389 @@
 
       try {
         if (screen.orientation && typeof screen.orientation.lock === "function") {
-          screen.orientation.lock("landscape").catch(() => {});
+          screen.orientation.lock("landscape")
+            .then(checkOrientationOverlay)
+            .catch(checkOrientationOverlay);
+        } else {
+          checkOrientationOverlay();
         }
-      } catch (e) {}
-    }
-
-    function applyAutoFullscreen() {
-      try {
-        if (window.Android && typeof window.Android.hideSystemUI === "function") {
-          window.Android.hideSystemUI();
-        }
-      } catch (e) {}
+      } catch (e) {
+        checkOrientationOverlay();
+      }
 
       try {
         const el = document.documentElement;
-        const isFull = Boolean(
-          document.fullscreenElement ||
-          document.webkitFullscreenElement ||
-          document.mozFullScreenElement ||
-          document.msFullscreenElement
-        );
-        if (!isFull) {
-          if (el.requestFullscreen) {
-            el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
-          } else if (el.webkitRequestFullscreen) {
-            el.webkitRequestFullscreen();
-          } else if (video && video.webkitEnterFullscreen) {
-            video.webkitEnterFullscreen();
-          }
+        if (!document.fullscreenElement && !document.webkitFullscreenElement && el.requestFullscreen) {
+          el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
         }
       } catch (e) {}
+
+      setTimeout(checkOrientationOverlay, 450);
     }
 
-    function syncRatioAndOrientation(mode, withFullscreen) {
-      currentRatioMode = mode === "16:9" ? "16:9" : "21:9";
-      frame.classList.remove("mode-21-9", "mode-16-9");
-      frame.classList.add(currentRatioMode === "16:9" ? "mode-16-9" : "mode-21-9");
-      document.getElementById("btn21x9").classList.toggle("active", currentRatioMode === "21:9");
-      document.getElementById("btn16x9").classList.toggle("active", currentRatioMode === "16:9");
+    window.addEventListener("resize", checkOrientationOverlay);
+    window.addEventListener("orientationchange", () => setTimeout(checkOrientationOverlay, 150));
 
-      applyLandscapeRotation();
-      if (withFullscreen) {
-        applyAutoFullscreen();
-      }
+    function syncAspectUi() {
+      frame.classList.remove("mode-full", "mode-16-9");
+      frame.classList.add(isCompact169Aspect ? "mode-16-9" : "mode-full");
+      document.getElementById("svgAspectFull").style.display = isCompact169Aspect ? "none" : "block";
+      document.getElementById("svgAspect169").style.display = isCompact169Aspect ? "block" : "none";
+      document.getElementById("btnAspectToggle").classList.toggle("active", isCompact169Aspect);
     }
 
-    function setDisplayMode(mode) {
-      const is21x9 = mode !== "16:9";
-      syncRatioAndOrientation(is21x9 ? "21:9" : "16:9", is21x9);
+    function toggleAspectRatioOnly(e) {
+      if (e) e.stopPropagation();
+      isCompact169Aspect = !isCompact169Aspect;
+      syncAspectUi();
+      enforceAutoLandscapeFullscreen(false);
+      showToast(isCompact169Aspect ? "أبعاد 16:9" : "ملء الإطار");
       showControls();
     }
 
-    function buildServersBar() {
-      serversBottomBar.innerHTML = "";
+    function syncPlayPauseUi() {
+      const paused = isUserPaused || video.paused;
+      document.getElementById("svgPause").style.display = paused ? "none" : "block";
+      document.getElementById("svgPlay").style.display = paused ? "block" : "none";
+    }
+
+    function syncMuteUi() {
+      document.getElementById("svgMuted").style.display = isMuted ? "block" : "none";
+      document.getElementById("svgUnmuted").style.display = isMuted ? "none" : "block";
+      document.getElementById("btnMute").classList.toggle("active", isMuted);
+    }
+
+    function showControls() {
+      if (isAlwanMainSection) {
+        topLeftQualityPills.classList.add("enabled", "show-controls");
+      } else {
+        topLeftQualityPills.classList.remove("enabled", "show-controls");
+      }
+      topRightBack.classList.add("show-controls");
+      bottomHud.classList.add("show-controls");
+      syncPlayPauseUi();
+      syncMuteUi();
+      syncProgressBar();
+
+      if (hideTimer) clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        if (!serversSideDrawer.classList.contains("open") && !isScrubbing) {
+          topLeftQualityPills.classList.remove("show-controls");
+          topRightBack.classList.remove("show-controls");
+          bottomHud.classList.remove("show-controls");
+        }
+      }, 4500);
+    }
+
+    function hideControls() {
+      serversSideDrawer.classList.remove("open");
+      document.getElementById("btnServerDrawer").classList.remove("active");
+      topLeftQualityPills.classList.remove("show-controls");
+      topRightBack.classList.remove("show-controls");
+      bottomHud.classList.remove("show-controls");
+    }
+
+    tapLayer.addEventListener("click", (e) => {
+      e.stopPropagation();
+      enforceAutoLandscapeFullscreen(false);
+      if (serversSideDrawer.classList.contains("open")) {
+        serversSideDrawer.classList.remove("open");
+        document.getElementById("btnServerDrawer").classList.remove("active");
+        return;
+      }
+      if (bottomHud.classList.contains("show-controls")) {
+        hideControls();
+      } else {
+        showControls();
+      }
+    });
+
+    function togglePlayPause(e) {
+      if (e) e.stopPropagation();
+      if (isUserPaused || video.paused) {
+        isUserPaused = false;
+        if (hlsInstance) {
+          try { hlsInstance.startLoad(); } catch (err) {}
+        }
+        if (video.src || (hlsInstance && hlsInstance.url)) {
+          video.play().catch(() => {});
+        }
+      } else {
+        isUserPaused = true;
+        try { video.pause(); } catch (err) {}
+      }
+      syncPlayPauseUi();
+      showControls();
+    }
+
+    function toggleMuteState(e) {
+      if (e) e.stopPropagation();
+      isMuted = !isMuted;
+      video.muted = isMuted;
+      if (!isMuted && !isUserPaused && video.paused && (video.src || (hlsInstance && hlsInstance.url))) {
+        video.play().catch(() => {});
+      }
+      syncMuteUi();
+      showControls();
+    }
+
+    function seekSeconds(deltaSec, e) {
+      if (e) e.stopPropagation();
+      const m = getRealTimelineMetrics();
+      if (m.isLiveOnly) {
+        showToast("بث مباشر حي");
+        showControls();
+        return;
+      }
+      try {
+        const nextPos = m.duration > m.start
+          ? Math.max(m.start, Math.min(m.duration, m.current + deltaSec))
+          : Math.max(0, m.current + deltaSec);
+        video.currentTime = nextPos;
+        syncProgressBar();
+        showToast(deltaSec > 0 ? `+${deltaSec}s` : `${deltaSec}s`);
+      } catch (err) {
+        showToast("بث مباشر");
+      }
+      showControls();
+    }
+
+    function updateQualityPillsUi() {
+      topLeftQualityPills.classList.toggle("enabled", isAlwanMainSection);
+      topLeftQualityPills.querySelectorAll(".q-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.q === selectedPillQuality);
+      });
+    }
+
+    function selectQualityPill(mode, e) {
+      if (e) e.stopPropagation();
+      selectedPillQuality = mode;
+      updateQualityPillsUi();
+
+      const ch = playlistChannels[currentChannelIdx];
+      const variantKey = (mode === "SD" || mode === "Low") ? "SD" : "HD";
+      if (ch && ch.variants && ch.variants[variantKey] && Array.isArray(ch.variants[variantKey].servers) && ch.variants[variantKey].servers.length) {
+        channelServers = ch.variants[variantKey].servers;
+      }
+
+      const preferredSrvNum = channelServers[currentServerIdx] ? Number(channelServers[currentServerIdx].index) : 1;
+      const foundIdx = channelServers.findIndex(s => Number(s.index) === preferredSrvNum);
+      failedAttemptsInCycle = 0;
+      startHlsServer(foundIdx !== -1 ? foundIdx : 0, true);
+      showToast(`الجودة: ${mode}`);
+      showControls();
+    }
+
+    function buildSideServersList() {
+      sideServersList.innerHTML = "";
+      const activeSrv = channelServers[currentServerIdx];
+      const activeNum = activeSrv ? Number(activeSrv.index) : (currentServerIdx + 1);
+
       for (let i = 1; i <= 11; i++) {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "server-num-btn";
-        btn.dataset.srvNum = String(i);
-        btn.textContent = String(i);
+        btn.className = "side-srv-btn" + (i === activeNum ? " active" : "");
+        btn.textContent = `سيرفر ${i}`;
         btn.onclick = (e) => {
           e.stopPropagation();
-          selectServerByNumber(i);
+          const idx = channelServers.findIndex(s => Number(s.index) === i);
+          if (idx !== -1) {
+            isUserPaused = false;
+            failedAttemptsInCycle = 0;
+            startHlsServer(idx, true);
+          } else {
+            showServerFailBanner();
+          }
+          buildSideServersList();
+          showControls();
         };
-        serversBottomBar.appendChild(btn);
+        sideServersList.appendChild(btn);
       }
-      updateServerButtonsUi();
     }
 
-    function updateServerButtonsUi() {
-      const activeSrv = channelServers[currentServerIdx];
-      const activeNum = activeSrv ? Number(activeSrv.index) : (currentServerIdx + 1);
-      serversBottomBar.querySelectorAll(".server-num-btn").forEach(btn => {
-        btn.classList.toggle("active", Number(btn.dataset.srvNum) === activeNum);
-      });
+    function toggleServerDrawer(e) {
+      if (e) e.stopPropagation();
+      buildSideServersList();
+      const nextOpen = !serversSideDrawer.classList.contains("open");
+      serversSideDrawer.classList.toggle("open", nextOpen);
+      document.getElementById("btnServerDrawer").classList.toggle("active", nextOpen);
+      showControls();
     }
+
+    function loadChannelByIndex(newIdx) {
+      if (!playlistChannels.length) return;
+      currentChannelIdx = (newIdx + playlistChannels.length) % playlistChannels.length;
+      const ch = playlistChannels[currentChannelIdx];
+      isAlwanMainSection = Boolean(ch.isMainAlwanSection);
+      selectedPillQuality = "HD";
+      updateQualityPillsUi();
+
+      if (ch.variants && ch.variants["HD"] && ch.variants["HD"].servers && ch.variants["HD"].servers.length) {
+        channelServers = ch.variants["HD"].servers;
+      } else {
+        channelServers = ch.servers || [];
+      }
+
+      try {
+        localStorage.setItem("gooallive_playlist_index", String(currentChannelIdx));
+        localStorage.setItem("gooallive_last_channel_name", ch.name || "");
+      } catch (e) {}
+
+      failedAttemptsInCycle = 0;
+      startHlsServer(0, true);
+      buildSideServersList();
+      showToast(ch.name || `قناة ${currentChannelIdx + 1}`);
+    }
+
+    function stepChannel(dir, e) {
+      if (e) e.stopPropagation();
+      if (!playlistChannels.length) return;
+      loadChannelByIndex(currentChannelIdx + dir);
+      showControls();
+    }
+
+    function destroyHlsEngine() {
+      if (hlsInstance) {
+        try { hlsInstance.destroy(); } catch (e) {}
+        hlsInstance = null;
+      }
+      try { video.pause(); } catch (e) {}
+      video.removeAttribute("src");
+    }
+
+    function autoSwitchToNextServer(reasonCode, mySession) {
+      if (mySession !== sessionId || isUserPaused) return;
+
+      if (!Array.isArray(channelServers) || channelServers.length <= 1) {
+        showServerFailBanner();
+        return;
+      }
+
+      failedAttemptsInCycle += 1;
+      if (failedAttemptsInCycle >= channelServers.length) {
+        showServerFailBanner();
+        return;
+      }
+
+      const nextIdx = (currentServerIdx + 1) % channelServers.length;
+      const nextSrv = channelServers[nextIdx];
+      const srvLabel = nextSrv && nextSrv.index ? `سيرفر ${nextSrv.index}` : `سيرفر ${nextIdx + 1}`;
+      const codeText = reasonCode ? ` (${reasonCode})` : "";
+      showToast(`خطأ${codeText} — تحويل تلقائي إلى ${srvLabel}`);
+      startHlsServer(nextIdx, true);
+    }
+
+    function startHlsServer(idx, isAutoAbr) {
+      destroyHlsEngine();
+      hideServerFailBanner();
+      setSpinner(true);
+      syncProgressBar();
+
+      if (!Array.isArray(channelServers) || !channelServers.length || idx < 0 || idx >= channelServers.length) {
+        showServerFailBanner();
+        syncPlayPauseUi();
+        return;
+      }
+
+      currentServerIdx = idx;
+      sessionId += 1;
+      const mySession = sessionId;
+      isUserPaused = false;
+
+      const srv = channelServers[currentServerIdx];
+      const rawUrl = (srv.url || "").trim();
+      if (!rawUrl) {
+        autoSwitchToNextServer("EMPTY", mySession);
+        return;
+      }
+
+      const finalUrl = resolveHlsUrl(rawUrl);
+      buildSideServersList();
+      video.muted = isMuted;
+
+      const kickPlay = () => {
+        if (mySession === sessionId && !isUserPaused) {
+          video.play().catch(() => {}).finally(() => syncPlayPauseUi());
+        }
+      };
+
+      video.onloadedmetadata = () => {
+        syncProgressBar();
+        kickPlay();
+      };
+      video.ontimeupdate = () => {
+        if (mySession === sessionId) syncProgressBar();
+      };
+      video.onprogress = () => {
+        if (mySession === sessionId) syncProgressBar();
+      };
+      video.onloadeddata = kickPlay;
+      video.oncanplay = kickPlay;
+      video.onwaiting = () => {
+        if (mySession === sessionId && !isUserPaused) setSpinner(true);
+      };
+      video.onplaying = () => {
+        if (mySession !== sessionId) return;
+        failedAttemptsInCycle = 0;
+        setSpinner(false);
+        hideServerFailBanner();
+        syncPlayPauseUi();
+        syncProgressBar();
+      };
+      video.onerror = () => {
+        if (mySession !== sessionId) return;
+        autoSwitchToNextServer("MEDIA_ERR", mySession);
+      };
+
+      if (window.Hls && Hls.isSupported()) {
+        hlsInstance = new Hls({
+          enableWorker: true,
+          lowLatencyMode: false,
+          startFragPrefetch: true,
+          maxBufferLength: 4,
+          maxMaxBufferLength: 10,
+          backBufferLength: 6,
+          startLevel: isAutoAbr ? -1 : 0,
+          capLevelToPlayerSize: true
+        });
+        hlsInstance.loadSource(finalUrl);
+        hlsInstance.attachMedia(video);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          syncProgressBar();
+          kickPlay();
+        });
+        hlsInstance.on(Hls.Events.LEVEL_LOADED, () => {
+          if (mySession === sessionId) syncProgressBar();
+        });
+        hlsInstance.on(Hls.Events.FRAG_CHANGED, () => {
+          if (mySession === sessionId) syncProgressBar();
+        });
+        hlsInstance.on(Hls.Events.ERROR, (_, data) => {
+          if (mySession !== sessionId) return;
+          const statusCode = data && data.response && data.response.code ? Number(data.response.code) : 0;
+          if (statusCode === 401 || statusCode === 403 || statusCode === 404 || statusCode >= 500) {
+            autoSwitchToNextServer(String(statusCode), mySession);
+            return;
+          }
+          if (data && data.fatal) {
+            autoSwitchToNextServer(data.details || "HLS_ERR", mySession);
+          }
+        });
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = finalUrl;
+        video.play().catch(() => {});
+      } else {
+        autoSwitchToNextServer("UNSUPPORTED", mySession);
+      }
+
+      syncPlayPauseUi();
+    }
+
+    setInterval(() => {
+      if (!video.paused && !isScrubbing) {
+        syncProgressBar();
+      }
+    }, 500);
 
     function runLogoBadgeCycle() {
       if (isBadgeBusy) return;
@@ -451,288 +1182,83 @@
     badgePhaseTimer = setTimeout(runLogoBadgeCycle, 1200);
     badgeScheduleTimer = setInterval(runLogoBadgeCycle, BADGE_CYCLE_INTERVAL_MS);
 
-    function syncAudioUiState() {
-      if (isMuted) {
-        iconSoundMuted.style.display = "block";
-        iconSoundActive.style.display = "none";
-        btnMuteToggle.classList.add("muted-anim");
-        unmuteHintBanner.classList.remove("hidden");
-        controlsOverlay.classList.add("show-controls");
-      } else {
-        iconSoundMuted.style.display = "none";
-        iconSoundActive.style.display = "block";
-        btnMuteToggle.classList.remove("muted-anim");
-        unmuteHintBanner.classList.add("hidden");
-      }
-    }
-
-    function updateCenterIcon() {
-      const iconPlay = document.getElementById("centerIconPlay");
-      const iconPause = document.getElementById("centerIconPause");
-      if (isUserPaused || video.paused) {
-        iconPlay.style.display = "block";
-        iconPause.style.display = "none";
-      } else {
-        iconPlay.style.display = "none";
-        iconPause.style.display = "block";
-      }
-    }
-
-    function showControls() {
-      controlsOverlay.classList.add("show-controls");
-      serversBottomBar.classList.add("show");
-      document.getElementById("centerBtnOverlay").classList.add("show");
-      updateCenterIcon();
-
-      if (hideTimer) clearTimeout(hideTimer);
-      hideTimer = setTimeout(() => {
-        if (!isMuted) {
-          controlsOverlay.classList.remove("show-controls");
-        }
-        serversBottomBar.classList.remove("show");
-        document.getElementById("centerBtnOverlay").classList.remove("show");
-      }, 5000);
-
-      if (centerHideTimer) clearTimeout(centerHideTimer);
-      centerHideTimer = setTimeout(() => {
-        document.getElementById("centerBtnOverlay").classList.remove("show");
-      }, 3500);
-    }
-
-    function hideControls() {
-      if (!isMuted) {
-        controlsOverlay.classList.remove("show-controls");
-      }
-      serversBottomBar.classList.remove("show");
-      document.getElementById("centerBtnOverlay").classList.remove("show");
-    }
-
-    function toggleControls() {
-      if (serversBottomBar.classList.contains("show")) {
-        hideControls();
-      } else {
-        showControls();
-      }
-    }
-
-    tapLayer.addEventListener("click", (e) => {
-      e.stopPropagation();
-      toggleControls();
-    });
-
-    function handleCenterClick(event) {
-      event.stopPropagation();
-      if (isUserPaused || video.paused) {
-        isUserPaused = false;
-        syncRatioAndOrientation("21:9", true);
-        if (hls) {
-          try { hls.startLoad(); } catch (e) {}
-        }
-        if (tsPlayer) {
-          try { tsPlayer.play(); } catch (e) {}
-        }
-        if (video.src) {
-          video.play().catch(() => {});
-        }
-      } else {
-        isUserPaused = true;
-        try { video.pause(); } catch (e) {}
-      }
-      updateCenterIcon();
-      showControls();
-    }
-
-    function toggleMute() {
-      isMuted = !isMuted;
-      video.muted = isMuted;
-      syncRatioAndOrientation("21:9", true);
-      if (!isMuted && !isUserPaused && video.paused && video.src) {
-        video.play().catch(() => {});
-      }
-      syncAudioUiState();
-      showControls();
-    }
-
-    function cleanupEngines() {
-      if (hls) {
-        try { hls.destroy(); } catch (e) {}
-        hls = null;
-      }
-      if (tsPlayer) {
-        try { tsPlayer.destroy(); } catch (e) {}
-        tsPlayer = null;
-      }
-      try { video.pause(); } catch (e) {}
-      video.removeAttribute("src");
-    }
-
-    function scheduleNextServer(currentIdx, currentSession) {
-      if (serverTimer) {
-        clearTimeout(serverTimer);
-        serverTimer = null;
-      }
-      serverTimer = setTimeout(() => {
-        if (currentSession !== sessionId || isLivePlaying) return;
-        const nextIdx = currentIdx + 1;
-        if (nextIdx < channelServers.length) {
-          startServer(nextIdx);
-        } else {
-          cleanupEngines();
-          serverErrorBanner.classList.add("show");
-          showControls();
-        }
-      }, SERVER_INTERVAL_MS);
-    }
-
-    function startServer(idx) {
-      if (serverTimer) {
-        clearTimeout(serverTimer);
-        serverTimer = null;
-      }
-      cleanupEngines();
-      serverErrorBanner.classList.remove("show");
-
-      if (!Array.isArray(channelServers) || channelServers.length === 0 || idx < 0 || idx >= channelServers.length) {
-        serverErrorBanner.classList.add("show");
-        showControls();
-        return;
-      }
-
-      currentServerIdx = idx;
-      sessionId += 1;
-      const mySession = sessionId;
-      isLivePlaying = false;
-      isUserPaused = false;
-
-      const srv = channelServers[currentServerIdx];
-      const srvNum = srv ? Number(srv.index) : (currentServerIdx + 1);
-      const rawUrl = (srv.url || "").trim();
-      const url = normalizeStreamUrlForHttps(rawUrl);
-      updateServerButtonsUi();
-      showBottomToast(`التبديل إلى ${srvNum}`);
-
-      try {
-        localStorage.setItem("gooallive_last_stream_url", rawUrl);
-        localStorage.setItem("gooallive_last_server_label", String(srvNum));
-      } catch (e) {}
-
-      scheduleNextServer(currentServerIdx, mySession);
-
-      video.muted = isMuted;
-      const isHls = /\.m3u8(\?.*)?$/i.test(rawUrl) || /\.m3u8(\?.*)?$/i.test(url);
-
-      const kickPlay = () => {
-        if (mySession === sessionId && !isUserPaused) {
-          video.play().catch(() => {});
-        }
-      };
-
-      const onPlaying = () => {
-        if (mySession !== sessionId) return;
-        if (serverTimer) {
-          clearTimeout(serverTimer);
-          serverTimer = null;
-        }
-        isLivePlaying = true;
-        isUserPaused = false;
-        serverErrorBanner.classList.remove("show");
-        syncRatioAndOrientation(currentRatioMode, currentRatioMode === "21:9");
-        updateCenterIcon();
-      };
-
-      video.onloadedmetadata = kickPlay;
-      video.onloadeddata = kickPlay;
-      video.oncanplay = kickPlay;
-      video.onplaying = onPlaying;
-
-      if (isHls && window.Hls && Hls.isSupported()) {
-        hls = new Hls({
-          enableWorker: true,
-          lowLatencyMode: true,
-          maxBufferLength: 6,
-          maxMaxBufferLength: 15
-        });
-        hls.loadSource(url);
-        hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, kickPlay);
-        hls.on(Hls.Events.FRAG_BUFFERED, kickPlay);
-        hls.on(Hls.Events.ERROR, (_, data) => {
-          if (mySession === sessionId && data && data.fatal) {
-            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-              try { hls.startLoad(); } catch (e) {}
-            } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-              try { hls.recoverMediaError(); } catch (e) {}
-            }
-          }
-        });
-      } else if (video.canPlayType("application/vnd.apple.mpegurl") || isHls) {
-        video.src = url;
-        video.play().catch(() => {});
-      } else if (window.mpegts && mpegts.isSupported()) {
-        tsPlayer = mpegts.createPlayer(
-          { type: "mpegts", isLive: true, url },
-          { enableWorker: true, enableStashBuffer: false }
-        );
-        tsPlayer.attachMediaElement(video);
-        tsPlayer.load();
-        tsPlayer.play().catch(() => {});
-      } else {
-        video.src = url;
-        video.play().catch(() => {});
-      }
-
-      kickPlay();
-      updateCenterIcon();
-    }
-
-    function selectServerByNumber(srvNum) {
-      const idx = channelServers.findIndex(s => Number(s.index) === Number(srvNum));
-      if (idx !== -1) {
-        isUserPaused = false;
-        startServer(idx);
-        showControls();
-      }
-    }
-
     function goBack(e) {
       if (e) {
         e.preventDefault();
         e.stopPropagation();
       }
-      if (serverTimer) clearTimeout(serverTimer);
-      cleanupEngines();
+      destroyHlsEngine();
       if (window.Android && typeof window.Android.goBack === "function") {
         try { window.Android.goBack(); return; } catch (err) {}
       }
-      window.location.href = "index.html";
-    }
-
-    function loadChannelServersFromStorage() {
+      let returnPage = "index.html";
       try {
-        const raw = localStorage.getItem("gooallive_channel_servers");
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        const storedReturn = localStorage.getItem("gooallive_return_page");
+        if (storedReturn === "Matches.html" || storedReturn === "index.html") {
+          returnPage = storedReturn;
         }
-      } catch (e) {}
-
-      try {
-        const single = localStorage.getItem("gooallive_last_stream_url");
-        if (single && single.trim()) return [{ index: 1, url: single.trim() }];
-      } catch (e) {}
-
-      return [];
+      } catch (err) {}
+      window.location.href = returnPage;
     }
 
-    syncAudioUiState();
-    syncRatioAndOrientation("21:9", true);
-    channelServers = loadChannelServersFromStorage();
-    buildServersBar();
-    startServer(0);
+    function initFromStorage() {
+      try {
+        const rawList = localStorage.getItem("gooallive_playlist_channels");
+        if (rawList) {
+          const parsedList = JSON.parse(rawList);
+          if (Array.isArray(parsedList) && parsedList.length) {
+            playlistChannels = parsedList;
+          }
+        }
+        const savedIdx = Number(localStorage.getItem("gooallive_playlist_index") || "0");
+        if (!Number.isNaN(savedIdx) && savedIdx >= 0 && savedIdx < playlistChannels.length) {
+          currentChannelIdx = savedIdx;
+        }
+        isAlwanMainSection = localStorage.getItem("gooallive_is_alwan_main") === "1";
+      } catch (e) {}
+
+      if (playlistChannels.length) {
+        const ch = playlistChannels[currentChannelIdx];
+        isAlwanMainSection = Boolean(ch.isMainAlwanSection);
+        if (ch.variants && ch.variants["HD"] && ch.variants["HD"].servers && ch.variants["HD"].servers.length) {
+          channelServers = ch.variants["HD"].servers;
+        } else {
+          channelServers = ch.servers || [];
+        }
+      }
+
+      if (!channelServers.length) {
+        try {
+          const rawSrv = localStorage.getItem("gooallive_channel_servers");
+          if (rawSrv) {
+            const parsedSrv = JSON.parse(rawSrv);
+            if (Array.isArray(parsedSrv)) channelServers = parsedSrv;
+          }
+          if (!channelServers.length) {
+            const single = localStorage.getItem("gooallive_last_stream_url");
+            if (single && single.trim()) channelServers = [{ index: 1, url: single.trim() }];
+          }
+        } catch (e) {}
+      }
+
+      selectedPillQuality = "HD";
+      failedAttemptsInCycle = 0;
+      updateQualityPillsUi();
+      buildSideServersList();
+      startHlsServer(0, true);
+    }
+
+    syncAspectUi();
+    enforceAutoLandscapeFullscreen(false);
+    checkOrientationOverlay();
+    syncMuteUi();
+    syncProgressBar();
+    initFromStorage();
+    showControls();
 
     window.addEventListener("load", () => {
-      syncRatioAndOrientation(currentRatioMode, currentRatioMode === "21:9");
-      syncAudioUiState();
+      enforceAutoLandscapeFullscreen(false);
+      checkOrientationOverlay();
     }, { once: true });
   </script>
 </body>
