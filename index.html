@@ -3,662 +3,346 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#070d19" />
-  <title>GOOALLIVE - القنوات</title>
+  <meta name="theme-color" content="#0f172a" />
+  <title>GOOALLIVE — القنوات</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
-    html, body { background: #070d19; color: #ffffff; width: 100vw; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
-
-    #mainApp {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      width: 100vw;
-      height: 100dvh;
-      background: radial-gradient(circle at top right, #142b4d 0%, #09101d 60%, #060a12 100%);
-      overflow: hidden;
-      padding-bottom: env(safe-area-inset-bottom);
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: #090d16;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      padding-bottom: 32px;
     }
-
-    .top-header {
-      height: 54px;
-      background: #0c172a;
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+      padding: calc(14px + env(safe-area-inset-top)) 16px 12px;
+    }
+    .header-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 14px;
-      flex-shrink: 0;
-      padding-top: env(safe-area-inset-top);
-      z-index: 10;
+      margin-bottom: 12px;
     }
-
-    .brand-box {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .brand-box img {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      object-fit: contain;
-      background: rgba(255, 255, 255, 0.06);
-      padding: 2px;
-    }
-    .brand-title {
-      font-size: 16px;
-      font-weight: 900;
-      letter-spacing: 0.6px;
-      color: #f8fafc;
-    }
-
-    .header-actions {
+    .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      direction: ltr;
     }
-    .header-icon-btn {
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      color: #e0f2fe;
+    .brand img {
       width: 34px;
       height: 34px;
-      border-radius: 8px;
+      object-fit: contain;
+    }
+    .brand-title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      color: #38bdf8;
+    }
+    .count-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #38bdf8;
+    }
+    .search-box {
+      width: 100%;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      background: rgba(30, 41, 59, 0.55);
+      color: #fff;
+      padding: 0 14px;
+      font-size: 14px;
+      outline: none;
+    }
+    .search-box::placeholder { color: rgba(255, 255, 255, 0.5); }
+    .search-box:focus { border-color: #38bdf8; }
+
+    .filter-row {
       display: flex;
-      align-items: center;
-      justify-content: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 12px 16px 4px;
+      scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-btn {
+      flex-shrink: 0;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(30, 41, 59, 0.45);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 700;
       cursor: pointer;
     }
-    .header-icon-btn:active { transform: scale(0.92); }
-    .header-icon-btn svg { width: 19px; height: 19px; fill: currentColor; }
-
-    .spin-anim {
-      animation: spin360 0.75s linear infinite;
-    }
-    @keyframes spin360 {
-      to { transform: rotate(360deg); }
+    .filter-btn.active {
+      background: #38bdf8;
+      color: #090d16;
+      border-color: #38bdf8;
     }
 
-    .content-scroll {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 12px 18px;
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+      padding: 12px 16px;
     }
-
-    .sections-stack {
+    .card {
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.72), rgba(15, 23, 42, 0.94));
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 14px;
+      padding: 14px 12px;
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
     }
-
-    .section-group-label {
-      font-size: 12px;
+    .card:active { transform: scale(0.96); border-color: #38bdf8; }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      direction: ltr;
+    }
+    .ch-num {
+      font-size: 11px;
       font-weight: 800;
-      color: #7dd3fc;
-      padding: 2px 4px;
-      margin-top: 2px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+    .ch-tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+    }
+    .ch-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.4;
       direction: ltr;
       text-align: left;
+      word-break: break-word;
     }
-
-    .section-card-btn {
-      width: 100%;
-      min-height: 54px;
-      background: linear-gradient(135deg, #162a47 0%, #101f36 100%);
-      color: #f8fafc;
-      border: 1px solid rgba(103, 232, 249, 0.25);
-      border-radius: 10px;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
-      display: flex;
+    .play-pill {
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 11px 16px;
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: 0.3px;
-      cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.15s ease;
-      direction: ltr;
-    }
-    .section-card-btn:active {
-      transform: scale(0.985);
-      border-color: #38bdf8;
-    }
-
-    .channels-view {
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .channels-view.active {
-      display: flex;
-    }
-
-    .channels-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
-      gap: 10px;
-    }
-
-    .channel-tile {
-      background: linear-gradient(160deg, #16243b 0%, #0e1726 100%);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 10px;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
-      aspect-ratio: 1 / 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 10px 6px;
-      text-decoration: none;
-      color: #ffffff;
-      cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.15s ease;
-    }
-    .channel-tile:active {
-      transform: scale(0.96);
-      border-color: #38bdf8;
-    }
-    .channel-tile img {
-      max-width: 64%;
-      max-height: 48%;
-      object-fit: contain;
-      margin-bottom: 7px;
-      border-radius: 4px;
-    }
-    .channel-tile-name {
-      font-size: 11px;
-      font-weight: 800;
-      color: #f1f5f9;
-      text-align: center;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+      gap: 6px;
       width: 100%;
-      line-height: 1.25;
-      direction: ltr;
-    }
-
-    .status-box {
-      text-align: center;
-      padding: 28px 14px;
-      color: #cbd5e1;
-      font-size: 13px;
-      font-weight: 700;
-      line-height: 1.6;
-    }
-    .retry-btn {
-      margin-top: 10px;
-      background: #0284c7;
-      color: #ffffff;
-      border: none;
+      padding: 7px 10px;
       border-radius: 8px;
-      padding: 8px 16px;
-      font-size: 13px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #38bdf8;
+      font-size: 12px;
       font-weight: 800;
-      cursor: pointer;
     }
-
-    .bottom-nav {
-      height: 58px;
-      background: #0c172a;
-      border-top: 1px solid rgba(56, 189, 248, 0.2);
-      display: flex;
-      flex-shrink: 0;
-      padding-bottom: env(safe-area-inset-bottom);
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 16px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 14px;
     }
-    .nav-btn {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      background: transparent;
-      border: none;
-      color: #64748b;
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-      text-decoration: none;
-    }
-    .nav-btn svg { width: 21px; height: 21px; fill: currentColor; }
-    .nav-btn.active { color: #38bdf8; }
   </style>
 </head>
 <body>
-
-  <div id="mainApp">
-    <div class="top-header">
-      <div class="header-actions">
-        <button type="button" class="header-icon-btn" id="btnBackSections" style="display:none;" onclick="showSectionsHome()" title="الأقسام">
-          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-        </button>
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <img src="https://i.ibb.co/nN60bp7g/logo.png" alt="Logo" />
+        <span class="brand-title">GOOALLIVE</span>
       </div>
-
-      <div class="brand-box">
-        <img src="https://i.ibb.co/nN60bp7g/logo.png" alt="GOOALLIVE">
-        <span class="brand-title" id="headerTitleText">GOOALLIVE</span>
-      </div>
-
-      <div class="header-actions">
-        <button type="button" class="header-icon-btn" id="btnRefresh" onclick="manualRefresh()" title="تحديث">
-          <svg id="refreshIcon" viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-        </button>
-      </div>
+      <span class="count-badge" id="countBadge">0 قناة</span>
     </div>
+    <input type="text" id="searchInput" class="search-box" placeholder="ابحث عن قناة..." oninput="renderGrid()" />
+  </header>
 
-    <div class="content-scroll" id="scrollArea">
-      <div class="sections-stack" id="sectionsHomeView">
-        <div class="status-box">جاري تحميل القنوات...</div>
-      </div>
-
-      <div class="channels-view" id="channelsView">
-        <div class="channels-grid" id="channelsGrid"></div>
-      </div>
-    </div>
-
-    <div class="bottom-nav">
-      <a class="nav-btn active" href="index.html" onclick="if(document.getElementById('channelsView').classList.contains('active')){event.preventDefault();showSectionsHome();}">
-        <svg viewBox="0 0 24 24"><path d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 14H3V8h18v12zM9 10v8l7-4z"/></svg>
-        القنوات
-      </a>
-      <a class="nav-btn" href="Matchs.html">
-        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-        مباريات اليوم
-      </a>
-    </div>
+  <div class="filter-row" id="filterRow">
+    <button class="filter-btn active" onclick="setFilter('ALL', this)">الكل</button>
+    <button class="filter-btn" onclick="setFilter('beIN', this)">beIN MAX / SD</button>
+    <button class="filter-btn" onclick="setFilter('8K', this)">8K LQ</button>
+    <button class="filter-btn" onclick="setFilter('TOD', this)">TOD RAW</button>
+    <button class="filter-btn" onclick="setFilter('OSN', this)">OSN / ART</button>
+    <button class="filter-btn" onclick="setFilter('STC', this)">STC SPORT</button>
+    <button class="filter-btn" onclick="setFilter('ALWAN', this)">ALWAN</button>
   </div>
 
+  <main class="grid" id="channelsGrid"></main>
+
   <script>
-    const CHANNELS_URL = "https://raw.githubusercontent.com/randserver907-eng/gooallive/refs/heads/main/channels.json";
-    const CACHE_STORAGE_KEY = "gooallive_remote_channels_cache_v1";
-    const CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 ساعة
+    const RAW_M3U = `#EXTM3U
+#EXTINF:-1,beIN SPORTS MAX 1 HD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544431.ts
+#EXTINF:-2,beIN SPORTS MAX 2 HD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544430.ts
+#EXTINF:-3,beIN SPORTS MAX 3 HD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544429.ts
+#EXTINF:-4,beIN SPORTS MAX 4 HD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544428.ts
+#EXTINF:-2,beIN SPORTS MAX 1 HEVC https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544491.ts
+#EXTINF:-1,beIN SPORTS MAX 2 HEVC https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544490.ts
+#EXTINF:-1,beIN SPORTS MAX 3 HEVC https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544489.ts
+#EXTINF:-1,beIN SPORTS MAX 4 HEVC https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544488.ts
+#EXTINF:-1,beIN SPORTS MAX 1 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544454.ts
+#EXTINF:-1,beIN SPORTS MAX 2 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544453.ts
+#EXTINF:-1,beIN SPORTS MAX 3 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544452.ts
+#EXTINF:-1,beIN SPORTS MAX 4 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544451.ts
+#EXTINF:-1,beIN SPORTS 1 SD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544474.ts
+#EXTINF:-1,beIN SPORTS 2 SD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544451.ts
+#EXTINF:-1,beIN SPORTS 3 SD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544472.ts
+#EXTINF:-1,beIN SPORTS 4 SD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544471.ts
+#EXTINF:-1,8K: beIN SPORTS 1 LQ https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544506.ts
+#EXTINF:-1,8K: beIN SPORTS 2 LQ https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544505.ts
+#EXTINF:-1,8K: beIN SPORTS 3 LQ https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544504.ts
+#EXTINF:-1,8K: beIN SPORTS 4 LQ https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544503.ts
+#EXTINF:-1,8K: beIN SPORTS 5 LQ https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544502.ts
+#EXTINF:-1,8K: beIN SPORTS 6 LQ https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544501.ts
+#EXTINF:-1,8K: beIN SPORTS 7 LQ https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544500.ts
+#EXTINF:-1,8K: beIN SPORTS 8 LQ https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544499.ts
+#EXTINF:-1,8K: beIN SPORTS 9 LQ https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/544498.ts
+#EXTINF:-1,SA: BEIN SPORT TOD 1 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/2021323.ts
+#EXTINF:-1,SA: BEIN SPORT TOD 2 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/2021322.ts
+#EXTINF:-1,SA: BEIN SPORT TOD 4 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/2021320.ts
+#EXTINF:-1,SA: BEIN SPORT TOD 5 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/2021319.ts
+#EXTINF:-1,SA: BEIN SPORT TOD 6 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/2021318.ts
+#EXTINF:-1,SA: BEIN SPORT TOD 7 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/2021317.ts
+#EXTINF:-1,SA: BEIN SPORT TOD 8 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/2021316.ts
+#EXTINF:-1,SA: BEIN SPORT TOD 9 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/2021315.ts
+#EXTINF:-1,SA: BEIN SPORT TOD EXTRA 1 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/2021314.ts
+#EXTINF:-1,SA: BEIN SPORT TOD EXTRA 2 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/2021313.ts
+#EXTINF:-1,SA: BEIN SPORT TOD EXTRA 3 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/2021312.ts
+#EXTINF:-1,:OSN YAHALA BIL ARABlfHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312922.ts
+#EXTINF:-1,OSN: YAHALA FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312921.ts
+#EXTINF:-1,OSN: YAHALA AFLAM FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312920.ts
+#EXTINF:-1,OSN: ALFA ALYOUM FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312889.ts
+#EXTINF:-1,OSN: ALFA AL SAFWA FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312888.ts
+#EXTINF:-1,OSN: ALFA ALFANN FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312887.ts
+#EXTINF:-1,OSN: ALFA CINEMA 1 FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312886.ts
+#EXTINF:-1,OSN: ALFA CINEMA 2 FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312885.ts
+#EXTINF:-1,OSN: ALFA MUSALSALAT FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312884.ts
+#EXTINF:-1,OSN: ALFA MUSALSALAT 2 FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312883.ts
+#EXTINF:-1,OSN: ALFA MUSIC NOW FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312882.ts
+#EXTINF:-1,OSN: ART AFLAM 1 FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312930.ts
+#EXTINF:-1,OSN: ART AFLAM 2 FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312929.ts
+#EXTINF:-1,OSN: ART HEKAYAT 1 FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312928.ts
+#EXTINF:-1,OSN: ART HEKAYAT 2 FHD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1312927.ts
+#EXTINF:-1,SPO: STC 1 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1691271.ts
+#EXTINF:-1,SPO: STC 2 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1691270.ts
+#EXTINF:-1,SPO: STC 3 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1691269.ts
+#EXTINF:-1,SPO: STC 4 RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1691268.ts
+#EXTINF:-1,SPO: STC SPORT 1 GOBX RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1691267.ts
+#EXTINF:-1,SPO: STC SPORT 2 GOBX RAW https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1691266.ts
+#EXTINF:-1,F: ALWAN F1 HD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540621.ts
+#EXTINF:-1,F: ALWAN WWE HD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540620.ts
+#EXTINF:-1,F: ALWAN UFC HD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540619.ts
+#EXTINF:-1,F: ALWAN SPORT 1 HD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540618.ts
+#EXTINF:-1,F: ALWAN SPORT 2 HD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540617.ts
+#EXTINF:-1,F: ALWAN SPORT 3 HD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540616.ts
+#EXTINF:-1,F: ALWAN SPORT 4 HD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540615.ts
+#EXTINF:-1,F: ALWAN SPORT 5 HD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540614.ts
+#EXTINF:-1,F: ALWAN SPORT 6 HD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540613.ts
+#EXTINF:-1,F: ALWAN SPORT 1 SD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540612.ts
+#EXTINF:-1,F: ALWAN SPORT 2 SD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540611.ts
+#EXTINF:-1,F: ALWAN SPORT 3 SD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540610.ts
+#EXTINF:-1,F: ALWAN SPORT 4 SD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540609.ts
+#EXTINF:-1,F: ALWAN SPORT 5 SD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540608.ts
+#EXTINF:-1,F: ALWAN SPORT 6 SD https://operator2.barfik.org/live/ce647t92d3/436hrl1h85/1540607.ts`;
 
-    const DEFAULT_SECTIONS = [
-      { key: "alwan_main", group: "ALWAN SPORTS", title: "ALWAN SPORTS", mode: "grouped", source: "alwan", quality: "HD" },
-      { key: "alwan_4K",   group: "ALWAN SPORTS", title: "ALWAN SPORTS (4K)", mode: "filtered", source: "alwan", quality: "4K" },
-      { key: "alwan_HD",   group: "ALWAN SPORTS", title: "ALWAN SPORTS (HD)", mode: "filtered", source: "alwan", quality: "HD" },
-      { key: "alwan_SD",   group: "ALWAN SPORTS", title: "ALWAN SPORTS (SD)", mode: "filtered", source: "alwan", quality: "SD" },
-      { key: "bein_main",  group: "BEIN SPORTS",  title: "BEIN SPORTS", mode: "grouped", source: "bein", quality: "HD" },
-      { key: "bein_4K",    group: "BEIN SPORTS",  title: "BEIN SPORTS (4K)", mode: "filtered", source: "bein", quality: "4K" },
-      { key: "bein_FHD",   group: "BEIN SPORTS",  title: "BEIN SPORTS (FHD)", mode: "filtered", source: "bein", quality: "FHD" },
-      { key: "bein_HD",    group: "BEIN SPORTS",  title: "BEIN SPORTS (HD)", mode: "filtered", source: "bein", quality: "HD" },
-      { key: "bein_SD",    group: "BEIN SPORTS",  title: "BEIN SPORTS (SD)", mode: "filtered", source: "bein", quality: "SD" }
-    ];
-
-    const DEFAULT_CREDENTIALS = [
-      { index: 1,  user: "LIETNANTLO", pass: "W55R699" },
-      { index: 2,  user: "56C54373A613", pass: "64A8D46FCD6E" },
-      { index: 3,  user: "11D257756C38", pass: "0A805BD434EA" },
-      { index: 4,  user: "6XT5FHH", pass: "LD9PGT0" },
-      { index: 5,  user: "600514zaki", pass: "513B65B" },
-      { index: 6,  user: "Mustaphasoussi", pass: "M1JKJ3Q" },
-      { index: 7,  user: "408976378109471", pass: "1291973424" },
-      { index: 8,  user: "Y2233RU", pass: "UYC2HXA" },
-      { index: 9,  user: "956225372734638", pass: "2409705563" },
-      { index: 10, user: "Wylma10", pass: "VB44LMA" },
-      { index: 11, user: "SJ1DAD7", pass: "SMYV33B" }
-    ];
-
-    const DEFAULT_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 44"><rect width="64" height="44" rx="6" fill="%23132238"></rect><polygon points="26,13 43,22 26,31" fill="%2338bdf8"></polygon></svg>`;
-
-    const sectionsHomeView = document.getElementById("sectionsHomeView");
-    const channelsView = document.getElementById("channelsView");
-    const channelsGrid = document.getElementById("channelsGrid");
-    const headerTitleText = document.getElementById("headerTitleText");
-    const btnBackSections = document.getElementById("btnBackSections");
-    const refreshIcon = document.getElementById("refreshIcon");
-
-    let sectionsConfig = [...DEFAULT_SECTIONS];
-    let alwanChannels = [];
-    let beinChannels = [];
-    let visibleChannels = [];
-    let activeSectionKey = null;
-    let isNavigating = false;
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function detectGroup(name) {
+      const u = name.toUpperCase();
+      if (u.startsWith("8K:")) return "8K";
+      if (u.includes("TOD")) return "TOD";
+      if (u.includes("OSN") || u.includes("ART")) return "OSN";
+      if (u.includes("STC")) return "STC";
+      if (u.includes("ALWAN")) return "ALWAN";
+      return "beIN";
     }
 
-    function detectQuality(name) {
-      const u = String(name || "").toUpperCase();
-      if (/\b4K\b|4K¹/.test(u)) return "4K";
-      if (/\bFHD\b/.test(u)) return "FHD";
-      if (/\bSD\b/.test(u)) return "SD";
-      if (/\bHD\b/.test(u)) return "HD";
-      return "BASE";
-    }
-
-    function stripQualityTag(name) {
-      return String(name || "")
-        .replace(/^AR\s*-\s*/i, "")
-        .replace(/\b4K¹\b|\b4K\b|\bFHD\b|\bHD\b|\bSD\b/gi, "")
-        .replace(/\s{2,}/g, " ")
-        .trim();
-    }
-
-    function normalizeServers(ch, host, creds) {
-      if (Array.isArray(ch.servers) && ch.servers.length) {
-        return ch.servers
-          .filter(s => s && s.url)
-          .map((s, i) => ({ index: s.index || (i + 1), url: String(s.url).trim() }));
-      }
-
-      const numbered = [];
-      for (let i = 1; i <= 11; i++) {
-        if (ch[String(i)] && String(ch[String(i)]).trim()) {
-          numbered.push({ index: i, url: String(ch[String(i)]).trim() });
-        }
-      }
-      if (numbered.length) return numbered;
-
-      const streamId = String(ch.stream_id || ch.id || "").trim();
-      const cleanHost = String(host || "http://hamza22.com:80").replace(/\/+$/, "");
-
-      if (ch.url && /^(https?:\/\/[^/]+)\/live\/[^/]+\/[^/]+\/([^/?#]+)(\?.*)?$/i.test(String(ch.url).trim())) {
-        const m = String(ch.url).trim().match(/^(https?:\/\/[^/]+)\/live\/[^/]+\/[^/]+\/([^/?#]+)(\?.*)?$/i);
-        return (creds || []).map(c => ({
-          index: c.index,
-          url: `${m[1]}/live/${c.user}/${c.pass}/${m[2]}${m[3] || ""}`
-        }));
-      }
-
-      if (streamId) {
-        return (creds || []).map(c => ({
-          index: c.index,
-          url: `${cleanHost}/live/${c.user}/${c.pass}/${streamId}.m3u8`
-        }));
-      }
-
-      return ch.url ? [{ index: 1, url: String(ch.url).trim() }] : [];
-    }
-
-    function normalizeChannelList(rawArr, host, creds) {
+    function parseChannels(m3u) {
       const list = [];
-      (rawArr || []).forEach((item, idx) => {
-        if (!item) return;
-        const rawName = String(item.name || item["القناة"] || "").trim();
-        if (!rawName || rawName.startsWith("#####")) return;
-
-        const servers = normalizeServers(item, host, creds);
-        if (!servers.length) return;
-
-        const quality = String(item.quality || detectQuality(rawName)).toUpperCase();
-        const baseKey = String(item.baseKey || stripQualityTag(rawName) || item.id || (idx + 1)).trim();
-        const rawIcon = String(item.icon || item.logo || item["الصورة"] || "").trim();
-
-        list.push({
-          id: String(item.id || item.stream_id || item["رمز القناة"] || (idx + 1)),
-          name: rawName,
-          baseKey,
-          quality,
-          icon: rawIcon ? encodeURI(rawIcon) : DEFAULT_SVG,
-          servers
-        });
-      });
+      const re = /#EXTINF:[^,]*,([^\r\n]+?)\s+(https?:\/\/[^\s]+)/gi;
+      let m;
+      while ((m = re.exec(m3u)) !== null) {
+        const name = m[1].trim();
+        const url = m[2].trim();
+        list.push({ name, url, group: detectGroup(name) });
+      }
       return list;
     }
 
-    function applyRemotePayload(payload) {
-      const creds = Array.isArray(payload.servers_credentials) && payload.servers_credentials.length
-        ? payload.servers_credentials
-        : DEFAULT_CREDENTIALS;
-      const host = payload.default_host || payload["السيرفر"] || "http://hamza22.com:80";
+    const channels = parseChannels(RAW_M3U);
+    let activeFilter = "ALL";
 
-      sectionsConfig = Array.isArray(payload.sections) && payload.sections.length
-        ? payload.sections
-        : [...DEFAULT_SECTIONS];
-
-      if (Array.isArray(payload.alwan) || Array.isArray(payload.bein)) {
-        alwanChannels = normalizeChannelList(payload.alwan || [], host, creds);
-        beinChannels = normalizeChannelList(payload.bein || [], host, creds);
-      } else if (Array.isArray(payload["القنوات"])) {
-        const all = normalizeChannelList(payload["القنوات"], host, creds);
-        beinChannels = all.filter(c => /BEIN/i.test(c.name));
-        alwanChannels = all.filter(c => !/BEIN/i.test(c.name));
-      } else if (Array.isArray(payload.channels)) {
-        const all = normalizeChannelList(payload.channels, host, creds);
-        beinChannels = all.filter(c => /BEIN/i.test(c.name));
-        alwanChannels = all.filter(c => !/BEIN/i.test(c.name));
-      }
-
-      renderSectionsHome();
-      if (activeSectionKey) {
-        const sec = sectionsConfig.find(s => s.key === activeSectionKey);
-        openSection(activeSectionKey, sec ? sec.title : headerTitleText.textContent);
-      }
+    function setFilter(group, btn) {
+      activeFilter = group;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderGrid();
     }
 
-    function readCache() {
+    function openChannel(idx) {
       try {
-        const raw = localStorage.getItem(CACHE_STORAGE_KEY);
-        if (!raw) return null;
-        return JSON.parse(raw);
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function writeCache(data) {
-      try {
-        localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify({
-          savedAt: Date.now(),
-          data
-        }));
+        localStorage.setItem("gooallive_playlist_channels", JSON.stringify(channels));
+        localStorage.setItem("gooallive_playlist_index", String(idx));
+        localStorage.setItem("gooallive_return_page", "index.html");
       } catch (e) {}
+      window.location.href = `player.html?index=${idx}`;
     }
 
-    async function fetchRemoteChannels(forceRefresh = false) {
-      const now = Date.now();
-      const cached = readCache();
+    function renderGrid() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const grid = document.getElementById("channelsGrid");
+      grid.innerHTML = "";
 
-      if (!forceRefresh && cached && cached.data && (now - cached.savedAt < CACHE_TTL_MS)) {
-        applyRemotePayload(cached.data);
+      const filtered = channels
+        .map((ch, idx) => ({ ...ch, idx }))
+        .filter(ch => {
+          if (activeFilter !== "ALL" && ch.group !== activeFilter) return false;
+          if (q && !ch.name.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+      document.getElementById("countBadge").textContent = `${filtered.length} قناة`;
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty">لا توجد قنوات مطابقة للبحث</div>`;
         return;
       }
 
-      if (!cached || !cached.data) {
-        sectionsHomeView.innerHTML = `<div class="status-box">جاري تحميل القنوات من السيرفر...</div>`;
-      }
-
-      refreshIcon.classList.add("spin-anim");
-      try {
-        const sep = CHANNELS_URL.includes("?") ? "&" : "?";
-        const res = await fetch(`${CHANNELS_URL}${sep}v=${now}`, { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const jsonData = await res.json();
-        writeCache(jsonData);
-        applyRemotePayload(jsonData);
-      } catch (err) {
-        if (cached && cached.data) {
-          applyRemotePayload(cached.data);
-        } else {
-          sectionsHomeView.innerHTML = `
-            <div class="status-box">
-              تعذر تحميل ملف القنوات حالياً.<br>
-              <button type="button" class="retry-btn" onclick="manualRefresh()">إعادة المحاولة</button>
+      filtered.forEach(ch => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.onclick = () => openChannel(ch.idx);
+        card.innerHTML = `
+          <div>
+            <div class="card-top">
+              <span class="ch-num">#${ch.idx + 1}</span>
+              <span class="ch-tag">${ch.group}</span>
             </div>
-          `;
-        }
-      } finally {
-        refreshIcon.classList.remove("spin-anim");
-      }
-    }
-
-    function renderSectionsHome() {
-      activeSectionKey = null;
-      channelsView.classList.remove("active");
-      sectionsHomeView.style.display = "flex";
-      btnBackSections.style.display = "none";
-      headerTitleText.textContent = "GOOALLIVE";
-
-      sectionsHomeView.innerHTML = "";
-      const frag = document.createDocumentFragment();
-      let lastGroup = null;
-
-      sectionsConfig.forEach(sec => {
-        if (sec.group && sec.group !== lastGroup) {
-          lastGroup = sec.group;
-          const lbl = document.createElement("div");
-          lbl.className = "section-group-label";
-          lbl.textContent = sec.group;
-          frag.appendChild(lbl);
-        }
-
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "section-card-btn";
-        btn.textContent = sec.title;
-        btn.addEventListener("click", () => openSection(sec.key, sec.title));
-        frag.appendChild(btn);
-      });
-
-      sectionsHomeView.appendChild(frag);
-    }
-
-    function showSectionsHome() {
-      renderSectionsHome();
-      document.getElementById("scrollArea").scrollTop = 0;
-    }
-
-    function buildQualityVariantsForChannel(sourcePool, ch) {
-      const matches = sourcePool.filter(c => c.baseKey === ch.baseKey || c.id === ch.id);
-      const hdItem =
-        matches.find(m => m.quality === "HD") ||
-        matches.find(m => m.quality === "FHD") ||
-        matches.find(m => m.quality === "4K") ||
-        matches.find(m => m.quality === "BASE") ||
-        ch;
-      const sdItem = matches.find(m => m.quality === "SD") || hdItem;
-      return { "HD": hdItem, "SD": sdItem, "Low": sdItem };
-    }
-
-    function buildMainGroupedList(sourcePool) {
-      const seenKeys = new Set();
-      const list = [];
-
-      sourcePool.forEach(ch => {
-        if (seenKeys.has(ch.baseKey)) return;
-        seenKeys.add(ch.baseKey);
-
-        const variants = buildQualityVariantsForChannel(sourcePool, ch);
-        const hdSource = variants["HD"] || ch;
-
-        list.push({
-          id: hdSource.id,
-          name: hdSource.name,
-          icon: ch.icon,
-          servers: hdSource.servers,
-          quality: hdSource.quality || "HD",
-          isMainAlwanSection: true,
-          variants
-        });
-      });
-
-      return list;
-    }
-
-    function openSection(sectionKey, titleLabel) {
-      activeSectionKey = sectionKey;
-      headerTitleText.textContent = titleLabel;
-      btnBackSections.style.display = "flex";
-      sectionsHomeView.style.display = "none";
-      channelsView.classList.add("active");
-
-      const sec = sectionsConfig.find(s => s.key === sectionKey);
-      const sourcePool = (sec && sec.source === "bein") || sectionKey.startsWith("bein_")
-        ? beinChannels
-        : alwanChannels;
-
-      if ((sec && sec.mode === "grouped") || sectionKey.endsWith("_main")) {
-        visibleChannels = buildMainGroupedList(sourcePool);
-      } else {
-        const q = (sec && sec.quality) ? sec.quality : sectionKey.split("_")[1];
-        visibleChannels = sourcePool
-          .filter(ch => ch.quality === q)
-          .map(ch => ({ ...ch, quality: q, isMainAlwanSection: false, variants: null }));
-      }
-
-      renderChannelsGrid();
-    }
-
-    function saveChannelForPlayer(ch, indexInList) {
-      const compactList = visibleChannels.map(item => ({
-        id: item.id,
-        name: item.name,
-        icon: item.icon,
-        servers: item.servers,
-        quality: item.quality,
-        isMainAlwanSection: Boolean(item.isMainAlwanSection),
-        variants: item.variants ? {
-          "HD": item.variants["HD"] ? { name: item.variants["HD"].name, servers: item.variants["HD"].servers } : null,
-          "SD": item.variants["SD"] ? { name: item.variants["SD"].name, servers: item.variants["SD"].servers } : null,
-          "Low": item.variants["Low"] ? { name: item.variants["Low"].name, servers: item.variants["Low"].servers } : null
-        } : null
-      }));
-
-      try {
-        const firstUrl = ch.servers[0] ? ch.servers[0].url : "";
-        localStorage.setItem("gooallive_channel_servers", JSON.stringify(ch.servers));
-        localStorage.setItem("gooallive_last_stream_url", firstUrl);
-        localStorage.setItem("gooallive_last_channel_name", ch.name);
-        localStorage.setItem("gooallive_last_channel_id", ch.id);
-        localStorage.setItem("gooallive_last_channel_icon", ch.icon || DEFAULT_SVG);
-        localStorage.setItem("gooallive_last_server_label", "1");
-        localStorage.setItem("gooallive_selected_quality", ch.quality || "HD");
-        localStorage.setItem("gooallive_is_alwan_main", ch.isMainAlwanSection ? "1" : "0");
-        localStorage.setItem("gooallive_playlist_channels", JSON.stringify(compactList));
-        localStorage.setItem("gooallive_playlist_index", String(indexInList));
-      } catch (e) {}
-    }
-
-    function openInPlayer(ch, indexInList, event) {
-      if (event) event.preventDefault();
-      if (isNavigating) return;
-      isNavigating = true;
-      saveChannelForPlayer(ch, indexInList);
-      window.location.assign("player.html");
-    }
-
-    function renderChannelsGrid() {
-      channelsGrid.innerHTML = "";
-      document.getElementById("scrollArea").scrollTop = 0;
-
-      if (!visibleChannels.length) {
-        channelsGrid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding:30px; color:#cbd5e1; font-weight:700;">لا توجد قنوات في هذا القسم حالياً.</div>`;
-        return;
-      }
-
-      const frag = document.createDocumentFragment();
-      visibleChannels.forEach((ch, idx) => {
-        const tile = document.createElement("a");
-        tile.className = "channel-tile";
-        tile.href = "player.html";
-        tile.innerHTML = `
-          <img src="${escapeHtml(ch.icon)}" alt="${escapeHtml(ch.name)}" loading="lazy" onerror="this.onerror=null;this.src='${DEFAULT_SVG}';">
-          <div class="channel-tile-name">${escapeHtml(ch.name)}</div>
+            <div class="ch-name" style="margin-top:8px;">${ch.name}</div>
+          </div>
+          <div class="play-pill">▶ تشغيل الآن</div>
         `;
-        tile.addEventListener("click", (e) => openInPlayer(ch, idx, e));
-        frag.appendChild(tile);
+        grid.appendChild(card);
       });
-
-      channelsGrid.appendChild(frag);
     }
 
-    function manualRefresh() {
-      fetchRemoteChannels(true);
-    }
-
-    fetchRemoteChannels(false);
+    renderGrid();
   </script>
 </body>
 </html>
